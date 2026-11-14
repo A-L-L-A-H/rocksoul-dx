@@ -132,7 +132,7 @@ pub fn start_agent_run(
     if clean_prompt.is_empty() { return Err("An agent mission is required.".into()); }
     if !approved { return Err("Approve this agent run in ARENA before launching it.".into()); }
 
-    let connection = db::connect(&app)?;
+    let mut connection = db::connect(&app)?;
     let (agent_name, provider, executable): (String, String, String) = connection.query_row(
         "SELECT name, provider, executable FROM agents WHERE id = ?1 AND enabled = 1",
         [agent_id.clone()],
@@ -178,6 +178,33 @@ pub fn start_agent_run(
     }
 
     let args = build_agent_args(&provider, &mission)?;
+    {
+        let transaction = connection.transaction().map_err(|error| error.to_string())?;
+        transaction.execute(
+            "INSERT INTO agent_runs (id, agent_id, issue_id, repository_id, worktree_path, branch_name, prompt, status, started_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'running', CURRENT_TIMESTAMP)",
+            params![run_id, agent_id, issue_id, repository_id, worktree_path.to_string_lossy().to_string(), branch_name, mission],
+        ).map_err(|error| error.to_string())?;
+        transaction.execute(
+            "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![Uuid::new_v4().to_string(), repository_id, run_id, worktree_path.to_string_lossy().to_string(), branch_name],
+        ).map_err(|error| error.to_string())?;
+        transaction.execute(
+            "INSERT INTO approvals (id, agent_run_id, action, details, status, resolved_at) VALUES (?1, ?2, 'agent_execution', ?3, 'approved', CURRENT_TIMESTAMP)",
+            params![
+                Uuid::new_v4().to_string(),
+                run_id,
+                json!({ "provider": provider, "scope": "isolated_git_worktree", "branch": branch_name }).to_string()
+            ],
+        ).map_err(|error| error.to_string())?;
+        if let Some(issue) = issue_id.as_deref() {
+            transaction.execute("UPDATE issues SET status = 'running', updated_at = CURRENT_TIMESTAMP WHERE id = ?1", [issue])
+                .map_err(|error| error.to_string())?;
+        }
+        db::record_event(&transaction, "agent", &format!("{} started in isolated worktree for {}", agent_name, repository_name), "{}")?;
+        transaction.commit().map_err(|error| error.to_string())?;
+    }
+
     let mut process = Command::new(&executable);
     process.args(&args).current_dir(&worktree_path).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
 
@@ -185,6 +212,18 @@ pub fn start_agent_run(
         Ok(child) => child,
         Err(error) => {
             let _ = Command::new("git").arg("-C").arg(&repository_path).args(["worktree", "remove", "--force"]).arg(&worktree_path).output();
+            let failed_db = db::connect(&app)?;
+            failed_db.execute(
+                "UPDATE agent_runs SET status = 'failed', finished_at = CURRENT_TIMESTAMP WHERE id = ?1",
+                [&run_id],
+            ).map_err(|db_error| db_error.to_string())?;
+            failed_db.execute("UPDATE worktrees SET status = 'failed' WHERE agent_run_id = ?1", [&run_id])
+                .map_err(|db_error| db_error.to_string())?;
+            if let Some(issue) = issue_id.as_deref() {
+                failed_db.execute("UPDATE issues SET status = 'blocked', updated_at = CURRENT_TIMESTAMP WHERE id = ?1", [issue])
+                    .map_err(|db_error| db_error.to_string())?;
+            }
+            db::record_event(&failed_db, "agent", &format!("Could not start {}: {}", executable, error), "{}")?;
             return Err(format!("Could not start {executable}: {error}"));
         }
     };
@@ -192,30 +231,20 @@ pub fn start_agent_run(
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let child_pid = child.id();
-    supervisor.children.lock().map_err(|_| "Agent supervisor is unavailable.")?.insert(run_id.clone(), child);
-
-    connection.execute(
-        "INSERT INTO agent_runs (id, agent_id, issue_id, repository_id, worktree_path, branch_name, prompt, status, started_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'running', CURRENT_TIMESTAMP)",
-        params![run_id, agent_id, issue_id, repository_id, worktree_path.to_string_lossy().to_string(), branch_name, mission],
-    ).map_err(|error| error.to_string())?;
-    connection.execute(
-        "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![Uuid::new_v4().to_string(), repository_id, run_id, worktree_path.to_string_lossy().to_string(), branch_name],
-    ).map_err(|error| error.to_string())?;
-    connection.execute(
-        "INSERT INTO approvals (id, agent_run_id, action, details, status, resolved_at) VALUES (?1, ?2, 'agent_execution', ?3, 'approved', CURRENT_TIMESTAMP)",
-        params![
-            Uuid::new_v4().to_string(),
-            run_id,
-            json!({ "provider": provider, "scope": "isolated_git_worktree", "branch": branch_name }).to_string()
-        ],
-    ).map_err(|error| error.to_string())?;
-    if let Some(issue) = issue_id.as_deref() {
-        connection.execute("UPDATE issues SET status = 'running', updated_at = CURRENT_TIMESTAMP WHERE id = ?1", [issue])
-            .map_err(|error| error.to_string())?;
+    match supervisor.children.lock() {
+        Ok(mut children) => { children.insert(run_id.clone(), child); }
+        Err(_) => {
+            let mut orphaned_child = child;
+            let _ = orphaned_child.kill();
+            let _ = Command::new("git").arg("-C").arg(&repository_path).args(["worktree", "remove", "--force"]).arg(&worktree_path).output();
+            let failed_db = db::connect(&app)?;
+            failed_db.execute("UPDATE agent_runs SET status = 'failed', finished_at = CURRENT_TIMESTAMP WHERE id = ?1", [&run_id])
+                .map_err(|error| error.to_string())?;
+            failed_db.execute("UPDATE worktrees SET status = 'failed' WHERE agent_run_id = ?1", [&run_id])
+                .map_err(|error| error.to_string())?;
+            return Err("Agent supervisor lock is unavailable; the child process was stopped.".into());
+        }
     }
-    db::record_event(&connection, "agent", &format!("{} started in isolated worktree for {}", agent_name, repository_name), "{}")?;
 
     if let Some(reader) = stdout { stream_output(reader, app.clone(), run_id.clone(), "stdout"); }
     if let Some(reader) = stderr { stream_output(reader, app.clone(), run_id.clone(), "stderr"); }
