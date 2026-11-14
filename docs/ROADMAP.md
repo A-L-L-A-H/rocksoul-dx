@@ -1,0 +1,43 @@
+# ROCKSOUL - DX Roadmap
+
+## Delivery contract
+
+The five milestones describe one coherent local-first desktop product. The implementation is intentionally incremental: each milestone must leave the application runnable.
+
+### M1 — RIOT SHELL
+- [x] Tauri 2 + React/Vite application shell
+- [x] Dark industrial visual system and responsive desktop layout
+- [x] DECK, PIT, ARENA, GIT, WAR ROOM, NOISE navigation
+- [x] Command launcher shortcut and create-task interaction
+- [x] Browser preview fallback for UI development
+
+### M2 — LOCAL CORE
+- [x] SQLite database initialized in the OS app-data directory
+- [x] WAL mode, schema migration, default local workspace
+- [x] Project, issue, repository, agent, and event data contracts
+- [x] Issue creation/status changes and repository registration
+- [x] Git status/log/diff/branch snapshot commands
+
+### M3 — AGENT ARENA
+- [x] Adapter registry for Codex, Claude Code, and OpenCode CLI
+- [x] Executable discovery without shell interpolation
+- [x] Isolated Git worktree per agent run
+- [x] Process supervision, output events, stop action, and persisted run state
+
+### M4 — AUTONOMOUS DX
+- [x] Task-to-agent handoff from the ARENA
+- [x] Agent run lifecycle and output feed
+- [x] Validation/review states represented in the workflow
+- [x] Append-only operational events for traceability
+- [ ] Fine-grained approval policy and automatic test-plan execution (next iteration)
+
+### M5 — SHIP & HARDEN
+- [x] Tauri packaging configuration for desktop targets
+- [x] CI workflow for frontend checks and Rust tests
+- [x] Unit tests for workflow and adapter contracts
+- [x] Security defaults and operational documentation
+- [ ] Platform-specific signing/notarization and installer smoke tests require release credentials/runners
+
+## Definition of done
+
+A milestone is complete only when its functionality exists in code, data is persisted where appropriate, and the relevant checks are represented in CI. This repository bootstrap cannot claim a local Windows/macOS/Linux build until those platform builds have actually run.

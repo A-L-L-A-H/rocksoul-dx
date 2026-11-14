@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+coverage
+.vscode
+.idea
+src-tauri/target
+src-tauri/gen
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

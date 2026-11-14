@@ -1,0 +1,12 @@
+# Security Notes
+
+- The desktop app is local-first and does not send project contents to a ROCKSOUL cloud service.
+- Selecting an AI provider may cause that provider's CLI to communicate with its own configured service; users are responsible for the provider account and settings.
+- Agent execution is explicit and uses an allowlisted executable (Codex, Claude Code, or OpenCode).
+- Agents operate in isolated Git worktrees. Review changes before merging or applying them to the primary checkout.
+- Git commands are invoked with argument arrays, not through a shell.
+- Repository paths are canonicalized and validated against the registered repository record.
+- Agent prompts and output are persisted locally as task/run history. Avoid placing passwords, tokens, private keys, or other secrets in prompts.
+- The application does not implement a general arbitrary-shell endpoint in this MVP.
+- Tauri capabilities are minimal; add permissions only when a concrete feature requires them.
+- Do not expose the local SQLite database or app-data directory through an unauthenticated network service.
