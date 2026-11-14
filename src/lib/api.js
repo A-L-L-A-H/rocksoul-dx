@@ -36,7 +36,7 @@ export async function call(command, args = {}) {
   if (command === "list_events") return events;
   if (command === "create_issue") {
     const highestIssueNumber = issues.reduce((highest, issue) => {
-      const match = /^DX-(\\d+)$/.exec(issue.issue_key || "");
+      const match = /^DX-(\d+)$/.exec(issue.issue_key || "");
       return match ? Math.max(highest, Number(match[1])) : highest;
     }, 0);
     const item = { id: crypto.randomUUID(), issue_key: "DX-" + String(highestIssueNumber + 1).padStart(3, "0"), title: args.title, description: args.description || "", priority: args.priority || "P2", status: "open", assignee: "", repository_name: "", updated_at: stamp() };
