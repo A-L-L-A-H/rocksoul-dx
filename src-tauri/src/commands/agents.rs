@@ -55,8 +55,14 @@ fn capability(provider: &str) -> &'static str {
 fn build_agent_args(provider: &str, mission: &str) -> Result<Vec<String>, String> {
     match provider {
         "codex" => Ok(vec!["exec".into(), "--approve-for-me".into(), mission.into()]),
-        "claude" => Ok(vec!["--print".into(), mission.into()]),
-        "opencode" => Ok(vec!["run".into(), mission.into()]),
+        "claude" => Ok(vec![
+            "--print".into(),
+            "--disallowedTools".into(),
+            "Bash(git push:*)".into(),
+            "Bash(gh pr create:*)".into(),
+            mission.into(),
+        ]),
+        "opencode" => Ok(vec!["run".into(), "--auto".into(), mission.into()]),
         _ => Err("Unsupported agent provider.".into()),
     }
 }
@@ -207,6 +213,18 @@ pub fn start_agent_run(
 
     let mut process = Command::new(&executable);
     process.args(&args).current_dir(&worktree_path).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    if provider == "opencode" {
+        let policy = json!({
+            "permissions": [
+                { "action": "*", "resource": "*", "effect": "allow" },
+                { "action": "shell", "resource": "git push *", "effect": "deny" },
+                { "action": "shell", "resource": "git -C * push *", "effect": "deny" },
+                { "action": "shell", "resource": "gh pr create *", "effect": "deny" },
+                { "action": "shell", "resource": "gh release create *", "effect": "deny" }
+            ]
+        });
+        process.env("OPENCODE_CONFIG_CONTENT", policy.to_string());
+    }
 
     let mut child = match process.spawn() {
         Ok(child) => child,
@@ -356,8 +374,8 @@ mod tests {
         let mission = "inspect this repository; do not interpolate shell syntax";
         for (provider, prefix) in [
             ("codex", vec!["exec", "--approve-for-me"]),
-            ("claude", vec!["--print"]),
-            ("opencode", vec!["run"]),
+            ("claude", vec!["--print", "--disallowedTools", "Bash(git push:*)", "Bash(gh pr create:*)"]),
+            ("opencode", vec!["run", "--auto"]),
         ] {
             let args = build_agent_args(provider, mission).expect("adapter should be supported");
             assert_eq!(args.len(), prefix.len() + 1);
