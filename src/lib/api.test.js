@@ -60,6 +60,16 @@ describe("ROCKSOUL browser-preview workflow", () => {
       .toContain("Created DX-001");
   });
 
+  it("allocates preview issue keys from the highest existing number", async () => {
+    storage.set("rocksoul:issues", JSON.stringify([
+      { id: "old-1", issue_key: "DX-001" },
+      { id: "old-3", issue_key: "DX-003" },
+    ]));
+
+    const issue = await call("create_issue", { title: "Continue after a numbering gap" });
+    expect(issue.issue_key).toBe("DX-004");
+  });
+
   it("updates an issue status in persisted preview data", async () => {
     await call("create_issue", { title: "Run QA" });
 
