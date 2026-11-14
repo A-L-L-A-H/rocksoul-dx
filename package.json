@@ -10,7 +10,8 @@
     "tauri": "tauri",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "icons": "tauri icon src-tauri/icons/rocksoul.svg"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.2.6",
