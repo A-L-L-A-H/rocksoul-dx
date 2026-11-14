@@ -12,6 +12,7 @@
 
 ```bash
 pnpm install
+pnpm icons        # Generate platform icons from the source SVG
 pnpm dev          # Browser preview
 pnpm build        # Production frontend bundle
 pnpm test         # Frontend unit tests

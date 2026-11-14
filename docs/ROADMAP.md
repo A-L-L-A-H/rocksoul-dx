@@ -28,13 +28,16 @@ The five milestones describe one coherent local-first desktop product. The imple
 - [x] Task-to-agent handoff from the ARENA
 - [x] Agent run lifecycle, live output stream, and retained run history
 - [x] Stop control for supervised agent processes
+- [x] Explicit per-run approval gate with a local approval record
 - [x] Validation/review states represented in the workflow
 - [x] Append-only operational events for traceability
-- [ ] Fine-grained approval policy and automatic test-plan execution (next iteration)
+- [ ] Per-tool approval policies and automatic post-run test execution remain next iteration
 
 ### M5 — SHIP & HARDEN
 - [x] Tauri packaging configuration for desktop targets
-- [x] CI workflow for frontend checks and Rust tests
+- [x] Source app icon and cross-platform icon generation step
+- [x] CI matrix configured for Linux, Windows, and macOS package artifacts
+- [x] CI workflow for frontend checks, Rust tests, and desktop packaging matrix
 - [x] Unit tests for workflow and adapter contracts
 - [x] Security defaults and operational documentation
 - [ ] Platform-specific signing/notarization and installer smoke tests require release credentials/runners

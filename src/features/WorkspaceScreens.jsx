@@ -22,6 +22,7 @@ export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
   const [issueId, setIssueId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [approved, setApproved] = useState(false);
   const [notice, setNotice] = useState("");
   const [output, setOutput] = useState([]);
   useEffect(() => {
@@ -47,9 +48,9 @@ export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
     if (!repoId || !prompt.trim()) return;
     setBusy(true); setNotice("");
     try {
-      const result = await call("start_agent_run", { repositoryId: repoId, agentId, issueId: issueId || null, prompt: prompt.trim() });
+      const result = await call("start_agent_run", { repositoryId: repoId, agentId, issueId: issueId || null, prompt: prompt.trim(), approved });
       setNotice("RUN STARTED · " + (result?.id || result?.run_id || "PROCESS CREATED"));
-      setPrompt(""); await onRefresh();
+      setPrompt(""); setApproved(false); await onRefresh();
     } catch (error) { setNotice(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
@@ -61,7 +62,8 @@ export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
       <label className="field-label">REPOSITORY<select value={repoId} onChange={e=>setRepoId(e.target.value)}><option value="">SELECT REPOSITORY</option>{repositories.map(repo=><option key={repo.id} value={repo.id}>{repo.name}</option>)}</select></label>
       <label className="field-label">LINK ISSUE (OPTIONAL)<select value={issueId} onChange={e=>setIssueId(e.target.value)}><option value="">NO ISSUE LINKED</option>{issues.map(issue=><option key={issue.id} value={issue.id}>{issue.issue_key} — {issue.title}</option>)}</select></label></div>
       <label className="field-label">THE MISSION<textarea rows={5} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe the change, constraints, acceptance criteria, and files to inspect..."/></label>
-      <div className="launch-footer"><span>Agent runs are isolated in a separate Git worktree.</span><button className="riot-button" disabled={busy || !repoId || !prompt.trim() || !agents.some(agent => agent.id === agentId && agent.available && agent.provider !== "manual")} onClick={launch}><Play size={16}/>{busy?"LAUNCHING...":"LAUNCH AGENT"}</button></div>
+      <label className="agent-approval"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/><span><b>I APPROVE THIS RUN</b><small>Allow the selected agent CLI to execute inside this isolated worktree. ROCKSOUL will not merge or push its branch.</small></span></label>
+      <div className="launch-footer"><span>Approval is recorded locally. Inspect agent changes before merging.</span><button className="riot-button" disabled={busy || !approved || !repoId || !prompt.trim() || !agents.some(agent => agent.id === agentId && agent.available && agent.provider !== "manual")} onClick={launch}><Play size={16}/>{busy?"LAUNCHING...":"LAUNCH AGENT"}</button></div>
       {notice && <p className="inline-notice">{notice}</p>}
     </div>
     <div className="riot-panel run-history">

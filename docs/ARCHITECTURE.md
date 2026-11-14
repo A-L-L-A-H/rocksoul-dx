@@ -30,11 +30,12 @@ Rust command boundary
 1. No mandatory cloud service, account, or telemetry.
 2. Repository paths are canonicalized and checked before use.
 3. Git operations use fixed argument arrays; user text is never interpolated into a shell.
-4. Agent providers are selected from a built-in adapter allowlist. The executable must be present on PATH.
-5. Each agent run receives a dedicated Git worktree and branch. The original checkout is not the agent's working directory.
-6. Agent output is treated as untrusted text and is not rendered as HTML.
-7. Stopping a run terminates the child process owned by the application.
-8. Local database and worktree paths are stored under the OS-specific application data directory.
+4. Launching an agent requires an explicit approval checkbox in ARENA; the approved run is recorded in the local approvals table.
+5. Agent providers are selected from a built-in adapter allowlist. The executable must be present on PATH.
+6. Each agent run receives a dedicated Git worktree and branch. The original checkout is not the agent's working directory.
+7. Agent output is treated as untrusted text and is not rendered as HTML.
+8. Stopping a run terminates the child process owned by the application.
+9. Local database and worktree paths are stored under the OS-specific application data directory.
 
 ## Agent adapter contract
 
@@ -47,4 +48,4 @@ CLI behavior can change between provider releases. The adapter contract is isola
 
 ## Deferred capabilities
 
-Interactive PTY sessions, fine-grained approval policies, automatic test-plan execution, remote collaboration, and cloud sync are deliberately outside the first functional slice. The UI must not imply those features are complete.
+Interactive PTY sessions, per-tool permission prompts, automatic repository test-plan execution, remote collaboration, and cloud sync remain outside this release slice. A user-approved agent launch authorizes the selected CLI to work inside its dedicated worktree; inspect changes before merging. The UI must not imply deferred capabilities are complete.

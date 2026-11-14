@@ -128,9 +128,11 @@ pub fn start_agent_run(
     agent_id: String,
     issue_id: Option<String>,
     prompt: String,
+    approved: bool,
 ) -> Result<AgentRun, String> {
     let clean_prompt = prompt.trim();
     if clean_prompt.is_empty() { return Err("An agent mission is required.".into()); }
+    if !approved { return Err("Approve this agent run in ARENA before launching it.".into()); }
 
     let connection = db::connect(&app)?;
     let (agent_name, provider, executable): (String, String, String) = connection.query_row(
@@ -202,6 +204,14 @@ pub fn start_agent_run(
     connection.execute(
         "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![Uuid::new_v4().to_string(), repository_id, run_id, worktree_path.to_string_lossy().to_string(), branch_name],
+    ).map_err(|error| error.to_string())?;
+    connection.execute(
+        "INSERT INTO approvals (id, agent_run_id, action, details, status, resolved_at) VALUES (?1, ?2, 'agent_execution', ?3, 'approved', CURRENT_TIMESTAMP)",
+        params![
+            Uuid::new_v4().to_string(),
+            run_id,
+            json!({ "provider": provider, "scope": "isolated_git_worktree", "branch": branch_name }).to_string()
+        ],
     ).map_err(|error| error.to_string())?;
     if let Some(issue) = issue_id.as_deref() {
         connection.execute("UPDATE issues SET status = 'running', updated_at = CURRENT_TIMESTAMP WHERE id = ?1", [issue])
