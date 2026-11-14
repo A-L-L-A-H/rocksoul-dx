@@ -1,0 +1,253 @@
+use std::{
+    collections::HashMap,
+    env,
+    fs,
+    io::{BufRead, BufReader},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::{Arc, Mutex},
+    thread,
+    time::Duration,
+};
+use rusqlite::{params, Connection};
+use serde_json::json;
+use tauri::{AppHandle, Emitter, State};
+use uuid::Uuid;
+
+use crate::{db, models::{Agent, AgentRun}};
+
+#[derive(Default)]
+pub struct AgentSupervisor {
+    pub children: Arc<Mutex<HashMap<String, Child>>>,
+}
+
+fn executable_available(name: &str) -> bool {
+    if name.is_empty() { return false; }
+    let Ok(path_value) = env::var("PATH") else { return false; };
+    for directory in env::split_paths(&path_value) {
+        let candidate = directory.join(name);
+        if candidate.is_file() { return true; }
+        #[cfg(windows)]
+        for extension in ["exe", "cmd", "bat"] {
+            if directory.join(format!("{name}.{extension}")).is_file() { return true; }
+        }
+    }
+    false
+}
+
+fn capability(provider: &str) -> &'static str {
+    match provider {
+        "codex" => "PLAN / EXECUTE",
+        "claude" => "BUILD / REFACTOR",
+        "opencode" => "TRACE / REPAIR",
+        _ => "VALIDATE / REVIEW",
+    }
+}
+
+pub fn query_agents(connection: &Connection) -> Result<Vec<Agent>, String> {
+    let mut statement = connection.prepare(
+        "SELECT id, name, role, provider, executable FROM agents WHERE enabled = 1 ORDER BY rowid"
+    ).map_err(|error| error.to_string())?;
+    let rows = statement.query_map([], |row| Ok((
+        row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?,
+        row.get::<_, String>(3)?, row.get::<_, String>(4)?
+    ))).map_err(|error| error.to_string())?;
+
+    let mut agents = Vec::new();
+    for row in rows {
+        let (id, name, role, provider, executable) = row.map_err(|error| error.to_string())?;
+        let available = executable_available(&executable);
+        let running: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM agent_runs WHERE agent_id = ?1 AND status IN ('running', 'stopping')",
+            params![id], |row| row.get(0),
+        ).map_err(|error| error.to_string())?;
+        agents.push(Agent {
+            id, name, role, provider: provider.clone(), executable, available,
+            status: if running > 0 { "running".into() } else if available { "standby".into() } else { "offline".into() },
+            capability: capability(&provider).into(),
+        });
+    }
+    Ok(agents)
+}
+
+#[tauri::command]
+pub fn list_agents(app: AppHandle) -> Result<Vec<Agent>, String> {
+    let connection = db::connect(&app)?;
+    query_agents(&connection)
+}
+
+fn stream_output<R: std::io::Read + Send + 'static>(
+    reader: R,
+    app: AppHandle,
+    run_id: String,
+    stream: &'static str,
+) {
+    thread::spawn(move || {
+        for line in BufReader::new(reader).lines().map_while(Result::ok) {
+            let _ = app.emit("agent-output", json!({
+                "run_id": run_id,
+                "stream": stream,
+                "line": line
+            }));
+        }
+    });
+}
+
+fn read_issue_context(connection: &Connection, issue_id: &str) -> Result<String, String> {
+    connection.query_row(
+        "SELECT issue_key, title, description FROM issues WHERE id = ?1",
+        [issue_id],
+        |row| Ok(format!("\n\nLinked issue: {} — {}\nAcceptance/context:\n{}", row.get::<_,String>(0)?, row.get::<_,String>(1)?, row.get::<_,String>(2)?)),
+    ).map_err(|_| "The selected issue could not be found.".into())
+}
+
+#[tauri::command]
+pub fn start_agent_run(
+    app: AppHandle,
+    supervisor: State<'_, AgentSupervisor>,
+    repository_id: String,
+    agent_id: String,
+    issue_id: Option<String>,
+    prompt: String,
+) -> Result<AgentRun, String> {
+    let clean_prompt = prompt.trim();
+    if clean_prompt.is_empty() { return Err("An agent mission is required.".into()); }
+
+    let connection = db::connect(&app)?;
+    let (agent_name, provider, executable): (String, String, String) = connection.query_row(
+        "SELECT name, provider, executable FROM agents WHERE id = ?1 AND enabled = 1",
+        [agent_id.clone()],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    ).map_err(|_| "Agent profile not found.".to_string())?;
+
+    if !["codex", "claude", "opencode"].contains(&provider.as_str()) {
+        return Err("This profile is a manual validation role and cannot launch a CLI process.".into());
+    }
+    if !executable_available(&executable) {
+        return Err(format!("{} CLI was not found on PATH. Install it and restart ROCKSOUL DX.", executable));
+    }
+
+    let (repository_path, repository_name): (String, String) = connection.query_row(
+        "SELECT path, name FROM repositories WHERE id = ?1",
+        [repository_id.clone()],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).map_err(|_| "Repository is not registered.".to_string())?;
+    if !Path::new(&repository_path).is_dir() { return Err("Repository folder is unavailable.".into()); }
+
+    let mut mission = clean_prompt.to_string();
+    if let Some(issue) = issue_id.as_deref() {
+        mission.push_str(&read_issue_context(&connection, issue)?);
+    }
+    mission.push_str("\n\nROCKSOUL execution contract: work only in this assigned worktree, inspect before editing, run relevant tests, summarize changed files and validation results, and do not merge or push.");
+
+    let run_id = Uuid::new_v4().to_string();
+    let branch_name = format!("rocksoul/agent-{}", &run_id[..8]);
+    let app_data = db::db_path(&app)?;
+    let worktree_root = app_data.parent().ok_or("Cannot resolve app data directory.")?.join("worktrees");
+    let worktree_path: PathBuf = worktree_root.join(&repository_name).join(&run_id);
+    fs::create_dir_all(worktree_path.parent().ok_or("Invalid worktree path.")?)
+        .map_err(|error| error.to_string())?;
+
+    let worktree_output = Command::new("git")
+        .arg("-C").arg(&repository_path)
+        .args(["worktree", "add", "-b", &branch_name])
+        .arg(&worktree_path)
+        .arg("HEAD")
+        .output().map_err(|error| format!("Unable to start Git worktree: {error}"))?;
+    if !worktree_output.status.success() {
+        return Err(format!("Could not create isolated worktree: {}", String::from_utf8_lossy(&worktree_output.stderr).trim()));
+    }
+
+    let args: Vec<String> = match provider.as_str() {
+        "codex" => vec!["exec".into(), "--full-auto".into(), mission.clone()],
+        "claude" => vec!["--print".into(), mission.clone()],
+        "opencode" => vec!["run".into(), mission.clone()],
+        _ => unreachable!(),
+    };
+    let mut process = Command::new(&executable);
+    process.args(&args).current_dir(&worktree_path).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+
+    let mut child = match process.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            let _ = Command::new("git").arg("-C").arg(&repository_path).args(["worktree", "remove", "--force"]).arg(&worktree_path).output();
+            return Err(format!("Could not start {executable}: {error}"));
+        }
+    };
+
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let child_pid = child.id();
+    supervisor.children.lock().map_err(|_| "Agent supervisor is unavailable.")?.insert(run_id.clone(), child);
+
+    connection.execute(
+        "INSERT INTO agent_runs (id, agent_id, issue_id, repository_id, worktree_path, branch_name, prompt, status, started_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'running', CURRENT_TIMESTAMP)",
+        params![run_id, agent_id, issue_id, repository_id, worktree_path.to_string_lossy().to_string(), branch_name, mission],
+    ).map_err(|error| error.to_string())?;
+    connection.execute(
+        "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![Uuid::new_v4().to_string(), repository_id, run_id, worktree_path.to_string_lossy().to_string(), branch_name],
+    ).map_err(|error| error.to_string())?;
+    db::record_event(&connection, "agent", &format!("{} started in isolated worktree for {}", agent_name, repository_name), "{}")?;
+
+    if let Some(reader) = stdout { stream_output(reader, app.clone(), run_id.clone(), "stdout"); }
+    if let Some(reader) = stderr { stream_output(reader, app.clone(), run_id.clone(), "stderr"); }
+
+    let children = supervisor.children.clone();
+    let monitor_app = app.clone();
+    let monitor_run_id = run_id.clone();
+    let monitor_db = app_data.clone();
+    thread::spawn(move || {
+        loop {
+            let result = children.lock().ok().and_then(|mut guard| {
+                guard.get_mut(&monitor_run_id).and_then(|process| process.try_wait().ok().flatten())
+            });
+            if let Some(exit) = result {
+                if let Ok(mut guard) = children.lock() { guard.remove(&monitor_run_id); }
+                if let Ok(connection) = Connection::open(&monitor_db) {
+                    let current: String = connection.query_row(
+                        "SELECT status FROM agent_runs WHERE id = ?1", [&monitor_run_id], |row| row.get(0)
+                    ).unwrap_or_else(|_| "running".into());
+                    let final_status = if current == "stopping" { "cancelled" } else if exit.success() { "review" } else { "failed" };
+                    let _ = connection.execute(
+                        "UPDATE agent_runs SET status = ?1, exit_code = ?2, finished_at = CURRENT_TIMESTAMP WHERE id = ?3",
+                        params![final_status, exit.code(), monitor_run_id],
+                    );
+                    let _ = db::record_event(&connection, "agent", &format!("Agent run finished with status {}", final_status), "{}");
+                }
+                let _ = monitor_app.emit("agent-finished", json!({
+                    "run_id": monitor_run_id,
+                    "status": if exit.success() { "review" } else { "failed" },
+                    "exit_code": exit.code()
+                }));
+                break;
+            }
+            thread::sleep(Duration::from_millis(400));
+        }
+    });
+
+    let _ = app.emit("agent-launched", json!({ "run_id": run_id, "pid": child_pid }));
+    Ok(AgentRun {
+        id: run_id,
+        status: "running".into(),
+        agent_name,
+        worktree_path: worktree_path.to_string_lossy().to_string(),
+        branch_name,
+    })
+}
+
+#[tauri::command]
+pub fn stop_agent_run(
+    app: AppHandle,
+    supervisor: State<'_, AgentSupervisor>,
+    run_id: String,
+) -> Result<(), String> {
+    let mut children = supervisor.children.lock().map_err(|_| "Agent supervisor is unavailable.")?;
+    let child = children.get_mut(&run_id).ok_or("Active agent process was not found.")?;
+    child.kill().map_err(|error| format!("Could not stop agent process: {error}"))?;
+    let connection = db::connect(&app)?;
+    connection.execute("UPDATE agent_runs SET status = 'stopping' WHERE id = ?1", [run_id])
+        .map_err(|error| error.to_string())?;
+    db::record_event(&connection, "agent", "Agent stop requested by user", "{}")
+}
