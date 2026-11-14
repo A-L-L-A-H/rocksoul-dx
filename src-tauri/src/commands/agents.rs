@@ -44,6 +44,15 @@ fn capability(provider: &str) -> &'static str {
     }
 }
 
+fn build_agent_args(provider: &str, mission: &str) -> Result<Vec<String>, String> {
+    match provider {
+        "codex" => Ok(vec!["exec".into(), "--full-auto".into(), mission.into()]),
+        "claude" => Ok(vec!["--print".into(), mission.into()]),
+        "opencode" => Ok(vec!["run".into(), mission.into()]),
+        _ => Err("Unsupported agent provider.".into()),
+    }
+}
+
 pub fn query_agents(connection: &Connection) -> Result<Vec<Agent>, String> {
     let mut statement = connection.prepare(
         "SELECT id, name, role, provider, executable FROM agents WHERE enabled = 1 ORDER BY rowid"
@@ -158,12 +167,7 @@ pub fn start_agent_run(
         return Err(format!("Could not create isolated worktree: {}", String::from_utf8_lossy(&worktree_output.stderr).trim()));
     }
 
-    let args: Vec<String> = match provider.as_str() {
-        "codex" => vec!["exec".into(), "--full-auto".into(), mission.clone()],
-        "claude" => vec!["--print".into(), mission.clone()],
-        "opencode" => vec!["run".into(), mission.clone()],
-        _ => unreachable!(),
-    };
+    let args = build_agent_args(&provider, &mission)?;
     let mut process = Command::new(&executable);
     process.args(&args).current_dir(&worktree_path).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
 
@@ -294,4 +298,31 @@ pub fn query_agent_runs(connection: &Connection) -> Result<Vec<AgentRunRecord>, 
 pub fn list_agent_runs(app: AppHandle) -> Result<Vec<AgentRunRecord>, String> {
     let connection = db::connect(&app)?;
     query_agent_runs(&connection)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build_agent_args;
+
+    #[test]
+    fn supported_adapters_keep_the_prompt_as_one_argument() {
+        let mission = "inspect this repository; do not interpolate shell syntax";
+        for (provider, prefix) in [
+            ("codex", vec!["exec", "--full-auto"]),
+            ("claude", vec!["--print"]),
+            ("opencode", vec!["run"]),
+        ] {
+            let args = build_agent_args(provider, mission).expect("adapter should be supported");
+            assert_eq!(args.len(), prefix.len() + 1);
+            assert_eq!(args.last().map(String::as_str), Some(mission));
+            for (actual, expected) in args.iter().zip(prefix) {
+                assert_eq!(actual, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn unknown_adapter_is_rejected() {
+        assert!(build_agent_args("unknown", "do work").is_err());
+    }
 }

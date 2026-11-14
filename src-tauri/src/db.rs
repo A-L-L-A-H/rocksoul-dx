@@ -54,3 +54,25 @@ pub fn record_event(
     ).map_err(|error| error.to_string())?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use rusqlite::Connection;
+
+    #[test]
+    fn initial_schema_creates_the_local_workflow_tables() {
+        let connection = Connection::open_in_memory().expect("in-memory SQLite should open");
+        connection.execute_batch(include_str!("../migrations/001_init.sql"))
+            .expect("initial migration should apply");
+
+        for table in ["workspaces", "projects", "repositories", "issues", "agents",
+                      "agent_runs", "worktrees", "events", "approvals", "artifacts"] {
+            let exists: i64 = connection.query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                [table],
+                |row| row.get(0),
+            ).expect("table lookup should work");
+            assert_eq!(exists, 1, "missing table: {table}");
+        }
+    }
+}
