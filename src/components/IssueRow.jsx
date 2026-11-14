@@ -11,7 +11,7 @@ export default function IssueRow({ issue, compact = false, onStatusChange }) {
     <label className={`status-tag ${issue.status}`}><Circle size={7} fill="currentColor"/><select aria-label={`Status for ${issue.issue_key}`} value={issue.status} onChange={e => onStatusChange?.(issue.id, e.target.value)}>
       {Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>
-    {!compact && <button className="row-action" aria-label={`Open ${issue.issue_key}`}><ArrowUpRight size={16}/></button>}
+    {!compact && <span className="row-action" aria-hidden="true"><ArrowUpRight size={16}/></span>}
     {compact && <Clock3 size={14} className="row-clock"/>}
   </article>;
 }

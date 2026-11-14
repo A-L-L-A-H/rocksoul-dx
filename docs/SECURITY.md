@@ -9,5 +9,6 @@
 - Repository paths are canonicalized and validated against the registered repository record.
 - Agent prompts and output are persisted locally as task/run history. Avoid placing passwords, tokens, private keys, or other secrets in prompts.
 - The application does not implement a general arbitrary-shell endpoint in this MVP.
+- On Windows, only directly executable agent binaries are treated as available; .cmd/.bat wrappers are not launched because process-tree cancellation and shell argument escaping are not yet implemented.
 - Tauri capabilities are minimal; add permissions only when a concrete feature requires them.
 - Do not expose the local SQLite database or app-data directory through an unauthenticated network service.

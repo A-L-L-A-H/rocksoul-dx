@@ -23,7 +23,7 @@ export default function App() {
   useEffect(()=>{
     const onKey = event => {
       if((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="k"){event.preventDefault();setCommandOpen(true);}
-      if(event.key==="Escape"){setCreateOpen(false);setCommandOpen(false);}
+      if(event.key==="Escape"){setCreateOpen(false);setSettingsOpen(false);setCommandOpen(false);}
     };
     window.addEventListener("keydown",onKey);
     return ()=>window.removeEventListener("keydown",onKey);

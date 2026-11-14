@@ -31,4 +31,4 @@ The SQLite database is created under Tauri's OS-specific app-data directory. Sch
 
 ## Agent prerequisites
 
-Install a supported agent CLI and ensure the executable is available on PATH. The application checks availability at runtime. Agent worktrees are retained for review; clean them up through Git after merging or discarding their changes.
+Install a supported agent CLI and ensure its native executable is available on PATH. On Windows, the initial adapter only launches native executables; npm .cmd/.bat shims are intentionally not treated as launchable until safe process-tree supervision is available. Agent worktrees are retained for review; clean them up through Git after merging or discarding their changes.

@@ -38,9 +38,7 @@ fn executable_available(name: &str) -> bool {
         let candidate = directory.join(name);
         if candidate.is_file() { return true; }
         #[cfg(windows)]
-        for extension in ["exe", "cmd", "bat"] {
-            if directory.join(format!("{name}.{extension}")).is_file() { return true; }
-        }
+        if directory.join(format!("{name}.exe")).is_file() { return true; }
     }
     false
 }
@@ -145,7 +143,7 @@ pub fn start_agent_run(
         return Err("This profile is a manual validation role and cannot launch a CLI process.".into());
     }
     if !executable_available(&executable) {
-        return Err(format!("{} CLI was not found on PATH. Install it and restart ROCKSOUL DX.", executable));
+        return Err(format!("Native {} executable was not found on PATH. Install a native executable build and restart ROCKSOUL DX.", executable));
     }
 
     let (repository_path, repository_name): (String, String) = connection.query_row(
