@@ -14,7 +14,7 @@ use serde_json::json;
 use tauri::{AppHandle, Emitter, State};
 use uuid::Uuid;
 
-use crate::{db, models::{Agent, AgentRun}};
+use crate::{db, models::{Agent, AgentRun, AgentRunRecord}};
 
 #[derive(Default)]
 pub struct AgentSupervisor {
@@ -250,4 +250,35 @@ pub fn stop_agent_run(
     connection.execute("UPDATE agent_runs SET status = 'stopping' WHERE id = ?1", [run_id])
         .map_err(|error| error.to_string())?;
     db::record_event(&connection, "agent", "Agent stop requested by user", "{}")
+}
+
+pub fn query_agent_runs(connection: &Connection) -> Result<Vec<AgentRunRecord>, String> {
+    let mut statement = connection.prepare(
+        "SELECT ar.id, a.name, a.provider, r.name, i.issue_key, ar.status,
+                ar.branch_name, ar.worktree_path, ar.exit_code, COALESCE(ar.started_at, ar.created_at)
+         FROM agent_runs ar
+         JOIN agents a ON a.id = ar.agent_id
+         JOIN repositories r ON r.id = ar.repository_id
+         LEFT JOIN issues i ON i.id = ar.issue_id
+         ORDER BY ar.created_at DESC LIMIT 40"
+    ).map_err(|error| error.to_string())?;
+    let rows = statement.query_map([], |row| Ok(AgentRunRecord {
+        id: row.get(0)?,
+        agent_name: row.get(1)?,
+        provider: row.get(2)?,
+        repository_name: row.get(3)?,
+        issue_key: row.get(4)?,
+        status: row.get(5)?,
+        branch_name: row.get(6)?,
+        worktree_path: row.get(7)?,
+        exit_code: row.get(8)?,
+        started_at: row.get(9)?,
+    })).map_err(|error| error.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn list_agent_runs(app: AppHandle) -> Result<Vec<AgentRunRecord>, String> {
+    let connection = db::connect(&app)?;
+    query_agent_runs(&connection)
 }

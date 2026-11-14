@@ -25,6 +25,7 @@ pub fn run() {
             commands::repositories::add_repository,
             commands::repositories::git_snapshot,
             commands::agents::list_agents,
+            commands::agents::list_agent_runs,
             commands::agents::start_agent_run,
             commands::agents::stop_agent_run
         ])

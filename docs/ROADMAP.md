@@ -26,7 +26,8 @@ The five milestones describe one coherent local-first desktop product. The imple
 
 ### M4 — AUTONOMOUS DX
 - [x] Task-to-agent handoff from the ARENA
-- [x] Agent run lifecycle and output feed
+- [x] Agent run lifecycle, live output stream, and retained run history
+- [x] Stop control for supervised agent processes
 - [x] Validation/review states represented in the workflow
 - [x] Append-only operational events for traceability
 - [ ] Fine-grained approval policy and automatic test-plan execution (next iteration)

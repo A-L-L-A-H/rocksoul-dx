@@ -85,3 +85,17 @@ pub struct AgentRun {
     pub worktree_path: String,
     pub branch_name: String,
 }
+
+#[derive(Debug, Serialize)]
+pub struct AgentRunRecord {
+    pub id: String,
+    pub agent_name: String,
+    pub provider: String,
+    pub repository_name: String,
+    pub issue_key: Option<String>,
+    pub status: String,
+    pub branch_name: String,
+    pub worktree_path: String,
+    pub exit_code: Option<i64>,
+    pub started_at: String,
+}
