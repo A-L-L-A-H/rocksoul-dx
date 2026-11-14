@@ -9,7 +9,7 @@ ROCKSOUL - DX is a local-first work-management and agent-coordination layer. It 
 - React + Vite render the desktop interface.
 - Tauri 2 owns the native window and IPC boundary.
 - Rust commands validate inputs and perform filesystem, SQLite, Git, and process operations.
-- SQLite is the local source of truth; WAL mode allows concurrent readers while writes are serialized.
+- SQLite is the local source of truth for projects, milestones, issues, agent runs, approvals, and activity; WAL mode allows concurrent readers while writes are serialized.
 - AI providers are adapters around locally installed CLI tools.
 
 ## Data flow
@@ -31,7 +31,7 @@ Rust command boundary
 2. Repository paths are canonicalized and checked before use.
 3. Git operations use fixed argument arrays; user text is never interpolated into a shell.
 4. Launching an agent requires an explicit approval checkbox in ARENA; the approved run is recorded in the local approvals table.
-5. Agent providers are selected from a built-in adapter allowlist. The executable must be present on PATH.
+5. Agent providers are selected from a built-in adapter allowlist. The executable must be present on PATH. Codex, Claude, and OpenCode use separate documented non-interactive invocations; push/publish restrictions are applied where the provider exposes a supported rule mechanism.
 6. Each agent run receives a dedicated Git worktree and branch. The original checkout is not the agent's working directory.
 7. Agent output is treated as untrusted text and is not rendered as HTML.
 8. Stopping a run terminates the child process owned by the application.

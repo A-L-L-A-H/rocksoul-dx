@@ -14,9 +14,10 @@ The five milestones describe one coherent local-first desktop product. The imple
 ### M2 — LOCAL CORE
 - [x] SQLite database initialized in the OS app-data directory
 - [x] WAL mode, schema migration, default local workspace
-- [x] Project, issue, repository, agent, and event data contracts
+- [x] Project, milestone, issue, repository, agent, and event data contracts
 - [x] Issue creation/status changes and repository registration
 - [x] Git status/log/diff/branch snapshot commands
+- [x] Milestone creation, target dates, status tracking, and project progress
 
 ### M3 — AGENT ARENA
 - [x] Adapter registry for Codex, Claude Code, and OpenCode CLI, using current documented headless invocation flags
@@ -31,7 +32,7 @@ The five milestones describe one coherent local-first desktop product. The imple
 - [x] Explicit per-run approval gate with a local approval record
 - [x] Validation/review states represented in the workflow
 - [x] Append-only operational events for traceability
-- [ ] Per-tool approval policies and automatic post-run test execution remain next iteration
+- [ ] Rich per-tool permission prompts and automatic post-run test-plan execution remain next iteration
 
 ### M5 — SHIP & HARDEN
 - [x] Tauri packaging configuration for desktop targets

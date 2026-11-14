@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, ArrowDown, ArrowUpRight, Bot, GitBranch, Play, Plus, RefreshCw, Square, Terminal, Workflow } from "lucide-react";
+import { Activity, ArrowUpRight, GitBranch, Play, Plus, RefreshCw, Workflow } from "lucide-react";
 import AgentPortrait from "../components/AgentPortrait";
 import IssueRow from "../components/IssueRow";
 import { call } from "../lib/api";
