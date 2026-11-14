@@ -35,7 +35,11 @@ export async function call(command, args = {}) {
   if (command === "list_agent_runs") return [];
   if (command === "list_events") return events;
   if (command === "create_issue") {
-    const item = { id: crypto.randomUUID(), issue_key: "DX-" + String(issues.length + 1).padStart(3, "0"), title: args.title, description: args.description || "", priority: args.priority || "P2", status: "open", assignee: "", repository_name: "", updated_at: stamp() };
+    const highestIssueNumber = issues.reduce((highest, issue) => {
+      const match = /^DX-(\\d+)$/.exec(issue.issue_key || "");
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0);
+    const item = { id: crypto.randomUUID(), issue_key: "DX-" + String(highestIssueNumber + 1).padStart(3, "0"), title: args.title, description: args.description || "", priority: args.priority || "P2", status: "open", assignee: "", repository_name: "", updated_at: stamp() };
     writeMock("issues", [item, ...issues]); writeMock("events", [{ id: crypto.randomUUID(), kind: "issue", message: "Created " + item.issue_key + " — " + item.title, created_at: stamp() }, ...events]);
     return item;
   }
