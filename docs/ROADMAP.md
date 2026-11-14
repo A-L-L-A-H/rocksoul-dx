@@ -41,8 +41,13 @@ The five milestones describe one coherent local-first desktop product. The imple
 - [x] CI workflow for frontend checks, Rust tests, and desktop packaging matrix
 - [x] Unit tests for workflow and adapter contracts
 - [x] Security defaults and operational documentation
-- [ ] Platform-specific signing/notarization and installer smoke tests require release credentials/runners
+- [ ] Generate and commit pnpm and Cargo lockfiles using the declared toolchains
+- [ ] Obtain a green run of frontend checks, Rust tests, and all native packaging jobs
+- [ ] Complete clean-machine installer smoke tests for each claimed platform
+- [ ] Configure signing/notarization and verify release artifacts
 
 ## Definition of done
 
-A milestone is complete only when its functionality exists in code, data is persisted where appropriate, and the relevant checks are represented in CI. This repository bootstrap cannot claim a local Windows/macOS/Linux build until those platform builds have actually run.
+A milestone is complete only when its functionality exists in code, data is persisted where appropriate, and the relevant checks are represented in CI. Configuring a workflow is not evidence that it passed. The latest observed PR run failed at runner startup before creating jobs; this is an infrastructure blocker, not a test result. Track the exact release evidence and commands in [RELEASE.md](RELEASE.md).
+
+Do not merge or tag a production release until the mandatory release gates have evidence.
