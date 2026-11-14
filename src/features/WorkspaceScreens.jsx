@@ -18,7 +18,7 @@ export function Pit({ issues, onCreate, onStatusChange }) {
 
 export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
   const [repoId, setRepoId] = useState(repositories[0]?.id || "");
-  const [agentId, setAgentId] = useState("codex");
+  const [agentId, setAgentId] = useState(agents.find(agent => agent.available && agent.provider !== "manual")?.id || "codex");
   const [issueId, setIssueId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,6 +30,10 @@ export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
     return () => window.removeEventListener("rocksoul:agent-output", receive);
   }, []);
   useEffect(() => { if (!repoId && repositories[0]) setRepoId(repositories[0].id); }, [repositories, repoId]);
+  useEffect(() => {
+    const available = agents.find(agent => agent.available && agent.provider !== "manual");
+    if (available && !agents.some(agent => agent.id === agentId && agent.available)) setAgentId(available.id);
+  }, [agents, agentId]);
   async function stop(runId) {
     try {
       await call("stop_agent_run", { runId });
@@ -53,11 +57,11 @@ export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
     <PageTitle kicker="02 / AUTONOMOUS CREW" title="AGENT ARENA" subtitle="Pick a worker. Give it a mission. Keep the work isolated."/>
     <div className="arena-roster">{agents.map((agent,index) => <article className="roster-card" key={agent.id}><AgentPortrait variant={["commander","builder","hunter","tester"][index%4]}/><div><span className="eyebrow">{agent.role}</span><h3>{agent.name}</h3><p>{agent.capability}</p><span className={`agent-state ${agent.available?"online":"offline"}`}><i/>{agent.available?"CLI DETECTED":"CLI NOT FOUND"}</span></div><b className="roster-index">0{index+1}</b></article>)}</div>
     <div className="riot-panel launch-panel"><div className="panel-heading pink"><span>DEPLOY YOUR CREW</span><span className="micro-label">WORKTREE ISOLATION ENABLED</span></div>
-      <div className="launch-fields"><label className="field-label">AGENT<select value={agentId} onChange={e=>setAgentId(e.target.value)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.name} — {agent.provider}</option>)}</select></label>
+      <div className="launch-fields"><label className="field-label">AGENT<select value={agentId} onChange={e=>setAgentId(e.target.value)}>{agents.map(agent=><option key={agent.id} value={agent.id} disabled={!agent.available || agent.provider === "manual"}>{agent.name} — {agent.provider}{agent.available ? "" : " (offline)"}</option>)}</select></label>
       <label className="field-label">REPOSITORY<select value={repoId} onChange={e=>setRepoId(e.target.value)}><option value="">SELECT REPOSITORY</option>{repositories.map(repo=><option key={repo.id} value={repo.id}>{repo.name}</option>)}</select></label>
       <label className="field-label">LINK ISSUE (OPTIONAL)<select value={issueId} onChange={e=>setIssueId(e.target.value)}><option value="">NO ISSUE LINKED</option>{issues.map(issue=><option key={issue.id} value={issue.id}>{issue.issue_key} — {issue.title}</option>)}</select></label></div>
       <label className="field-label">THE MISSION<textarea rows={5} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe the change, constraints, acceptance criteria, and files to inspect..."/></label>
-      <div className="launch-footer"><span>Agent runs are isolated in a separate Git worktree.</span><button className="riot-button" disabled={busy || !repoId || !prompt.trim()} onClick={launch}><Play size={16}/>{busy?"LAUNCHING...":"LAUNCH AGENT"}</button></div>
+      <div className="launch-footer"><span>Agent runs are isolated in a separate Git worktree.</span><button className="riot-button" disabled={busy || !repoId || !prompt.trim() || !agents.some(agent => agent.id === agentId && agent.available && agent.provider !== "manual")} onClick={launch}><Play size={16}/>{busy?"LAUNCHING...":"LAUNCH AGENT"}</button></div>
       {notice && <p className="inline-notice">{notice}</p>}
     </div>
     <div className="riot-panel run-history">

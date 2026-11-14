@@ -189,6 +189,10 @@ pub fn start_agent_run(
         "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![Uuid::new_v4().to_string(), repository_id, run_id, worktree_path.to_string_lossy().to_string(), branch_name],
     ).map_err(|error| error.to_string())?;
+    if let Some(issue) = issue_id.as_deref() {
+        connection.execute("UPDATE issues SET status = 'running', updated_at = CURRENT_TIMESTAMP WHERE id = ?1", [issue])
+            .map_err(|error| error.to_string())?;
+    }
     db::record_event(&connection, "agent", &format!("{} started in isolated worktree for {}", agent_name, repository_name), "{}")?;
 
     if let Some(reader) = stdout { stream_output(reader, app.clone(), run_id.clone(), "stdout"); }
@@ -197,6 +201,7 @@ pub fn start_agent_run(
     let children = supervisor.children.clone();
     let monitor_app = app.clone();
     let monitor_run_id = run_id.clone();
+    let monitor_issue_id = issue_id.clone();
     let monitor_db = app_data.clone();
     thread::spawn(move || {
         loop {
@@ -214,13 +219,20 @@ pub fn start_agent_run(
                         "UPDATE agent_runs SET status = ?1, exit_code = ?2, finished_at = CURRENT_TIMESTAMP WHERE id = ?3",
                         params![final_status, exit.code(), monitor_run_id],
                     );
+                    if let Some(issue_id) = monitor_issue_id.as_deref() {
+                        let issue_status = if final_status == "review" { "review" } else if final_status == "failed" { "blocked" } else { "open" };
+                        let _ = connection.execute(
+                            "UPDATE issues SET status = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2",
+                            params![issue_status, issue_id],
+                        );
+                    }
                     let _ = db::record_event(&connection, "agent", &format!("Agent run finished with status {}", final_status), "{}");
+                    let _ = monitor_app.emit("agent-finished", json!({
+                        "run_id": monitor_run_id,
+                        "status": final_status,
+                        "exit_code": exit.code()
+                    }));
                 }
-                let _ = monitor_app.emit("agent-finished", json!({
-                    "run_id": monitor_run_id,
-                    "status": if exit.success() { "review" } else { "failed" },
-                    "exit_code": exit.code()
-                }));
                 break;
             }
             thread::sleep(Duration::from_millis(400));
@@ -244,11 +256,12 @@ pub fn stop_agent_run(
     run_id: String,
 ) -> Result<(), String> {
     let mut children = supervisor.children.lock().map_err(|_| "Agent supervisor is unavailable.")?;
+    if !children.contains_key(&run_id) { return Err("Active agent process was not found.".into()); }
+    let connection = db::connect(&app)?;
+    connection.execute("UPDATE agent_runs SET status = 'stopping' WHERE id = ?1", [&run_id])
+        .map_err(|error| error.to_string())?;
     let child = children.get_mut(&run_id).ok_or("Active agent process was not found.")?;
     child.kill().map_err(|error| format!("Could not stop agent process: {error}"))?;
-    let connection = db::connect(&app)?;
-    connection.execute("UPDATE agent_runs SET status = 'stopping' WHERE id = ?1", [run_id])
-        .map_err(|error| error.to_string())?;
     db::record_event(&connection, "agent", "Agent stop requested by user", "{}")
 }
 

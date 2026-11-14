@@ -28,10 +28,11 @@ export default function App() {
   },[]);
   useEffect(()=>{
     if(!isDesktop()) return undefined;
-    let unlisten;
-    listen("agent-output",event=>{ window.dispatchEvent(new CustomEvent("rocksoul:agent-output",{detail:event.payload})); }).then(fn=>{unlisten=fn;});
-    listen("agent-finished",()=>refresh()).then(fn=>{const previous=unlisten;unlisten=()=>{previous?.();fn();};});
-    return ()=>unlisten?.();
+    let disposed = false;
+    const unlisteners = [];
+    listen("agent-output",event=>{ window.dispatchEvent(new CustomEvent("rocksoul:agent-output",{detail:event.payload})); }).then(fn=>{ if (disposed) fn(); else unlisteners.push(fn); });
+    listen("agent-finished",()=>refresh()).then(fn=>{ if (disposed) fn(); else unlisteners.push(fn); });
+    return ()=>{ disposed = true; unlisteners.forEach(fn=>fn()); };
   },[refresh]);
 
   const runCommand = item => {
