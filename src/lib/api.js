@@ -30,6 +30,7 @@ export async function call(command, args = {}) {
   if (command === "list_repositories") return repos;
   if (command === "list_projects") return projects;
   if (command === "list_agents") return mockAgents;
+  if (command === "list_agent_runs") return [];
   if (command === "list_events") return events;
   if (command === "create_issue") {
     const item = { id: crypto.randomUUID(), issue_key: "DX-" + String(issues.length + 1).padStart(3, "0"), title: args.title, description: args.description || "", priority: args.priority || "P2", status: "open", assignee: "", repository_name: "", updated_at: stamp() };

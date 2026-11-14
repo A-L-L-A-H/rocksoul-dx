@@ -9,6 +9,7 @@ export const useAppStore = create((set, get) => ({
   issues: [],
   repositories: [],
   agents: [],
+  agentRuns: [],
   projects: [],
   events: [],
   selectedRepository: "",
@@ -18,12 +19,13 @@ export const useAppStore = create((set, get) => ({
     set({ loading: true, error: "" });
     try {
       const dashboard = await call("get_dashboard");
-      const [projects, agents] = await Promise.all([call("list_projects"), call("list_agents")]);
+      const [projects, agents, agentRuns] = await Promise.all([call("list_projects"), call("list_agents"), call("list_agent_runs")]);
       set({
         stats: dashboard?.stats ?? { active: 0, blocked: 0, running: 0, review: 0 },
         issues: dashboard?.issues ?? [],
         repositories: dashboard?.repositories ?? [],
         agents: agents ?? dashboard?.agents ?? [],
+        agentRuns: agentRuns ?? [],
         projects: projects ?? [],
         events: dashboard?.events ?? [],
         selectedRepository: get().selectedRepository || dashboard?.repositories?.[0]?.id || "",

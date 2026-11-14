@@ -15,7 +15,7 @@ export default function App() {
   const [createOpen,setCreateOpen] = useState(false);
   const [commandOpen,setCommandOpen] = useState(false);
   const [commandQuery,setCommandQuery] = useState("");
-  const { page,setPage,refresh,stats,issues,agents,repositories,projects,events,selectedRepository,setSelectedRepository,createIssue,updateIssue,createProject,addRepository,error } = useAppStore();
+  const { page,setPage,refresh,stats,issues,agents,agentRuns,repositories,projects,events,selectedRepository,setSelectedRepository,createIssue,updateIssue,createProject,addRepository,error } = useAppStore();
 
   useEffect(()=>{ refresh(); },[refresh]);
   useEffect(()=>{
@@ -29,7 +29,7 @@ export default function App() {
   useEffect(()=>{
     if(!isDesktop()) return undefined;
     let unlisten;
-    listen("agent-output",event=>{ window.dispatchEvent(new CustomEvent("rocksoul:agent-output",{detail:event.payload})); refresh(); }).then(fn=>{unlisten=fn;});
+    listen("agent-output",event=>{ window.dispatchEvent(new CustomEvent("rocksoul:agent-output",{detail:event.payload})); }).then(fn=>{unlisten=fn;});
     listen("agent-finished",()=>refresh()).then(fn=>{const previous=unlisten;unlisten=()=>{previous?.();fn();};});
     return ()=>unlisten?.();
   },[refresh]);
@@ -48,7 +48,7 @@ export default function App() {
       {error&&<div className="global-error">{error}</div>}
       {page==="deck"&&<Deck stats={stats} issues={issues} agents={agents} repositories={repositories} events={events} onCreate={()=>setCreateOpen(true)} onStatusChange={updateIssue} onNavigate={setPage}/>}
       {page==="pit"&&<Pit issues={issues} onCreate={()=>setCreateOpen(true)} onStatusChange={updateIssue}/>}
-      {page==="arena"&&<Arena agents={agents} repositories={repositories} issues={issues} onRefresh={refresh}/>}
+      {page==="arena"&&<Arena agents={agents} agentRuns={agentRuns} repositories={repositories} issues={issues} onRefresh={refresh}/>}
       {page==="git"&&<Git repositories={repositories} onAddRepository={addRepository} onRefresh={refresh}/>}
       {page==="war-room"&&<WarRoom projects={projects} onCreateProject={createProject}/>}
       {page==="noise"&&<Noise events={events}/>}

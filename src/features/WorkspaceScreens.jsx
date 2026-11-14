@@ -16,14 +16,29 @@ export function Pit({ issues, onCreate, onStatusChange }) {
   </section>;
 }
 
-export function Arena({ agents, repositories, issues, onRefresh }) {
+export function Arena({ agents, agentRuns, repositories, issues, onRefresh }) {
   const [repoId, setRepoId] = useState(repositories[0]?.id || "");
   const [agentId, setAgentId] = useState("codex");
   const [issueId, setIssueId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [output, setOutput] = useState([]);
+  useEffect(() => {
+    const receive = event => setOutput(current => [...current, event.detail || {}].slice(-100));
+    window.addEventListener("rocksoul:agent-output", receive);
+    return () => window.removeEventListener("rocksoul:agent-output", receive);
+  }, []);
   useEffect(() => { if (!repoId && repositories[0]) setRepoId(repositories[0].id); }, [repositories, repoId]);
+  async function stop(runId) {
+    try {
+      await call("stop_agent_run", { runId });
+      setNotice("STOP REQUESTED · " + runId);
+      await onRefresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : String(error));
+    }
+  }
   async function launch() {
     if (!repoId || !prompt.trim()) return;
     setBusy(true); setNotice("");
@@ -44,6 +59,20 @@ export function Arena({ agents, repositories, issues, onRefresh }) {
       <label className="field-label">THE MISSION<textarea rows={5} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe the change, constraints, acceptance criteria, and files to inspect..."/></label>
       <div className="launch-footer"><span>Agent runs are isolated in a separate Git worktree.</span><button className="riot-button" disabled={busy || !repoId || !prompt.trim()} onClick={launch}><Play size={16}/>{busy?"LAUNCHING...":"LAUNCH AGENT"}</button></div>
       {notice && <p className="inline-notice">{notice}</p>}
+    </div>
+    <div className="riot-panel run-history">
+      <div className="panel-heading cream"><span>RUN HISTORY / WORKTREE QUEUE</span><span>{agentRuns.length} RECORDED</span></div>
+      {agentRuns.map(run => <div className="run-row" key={run.id}>
+        <span className={"run-status " + run.status}>{run.status.toUpperCase()}</span>
+        <div><b>{run.agent_name} → {run.repository_name}</b><small>{run.branch_name} · {run.issue_key || "NO ISSUE LINKED"}</small></div>
+        <code>{run.id.slice(0, 8)}</code>
+        {["running", "stopping"].includes(run.status) && <button className="stop-run" onClick={() => stop(run.id)}>STOP</button>}
+      </div>)}
+      {!agentRuns.length && <div className="empty-state"><b>NO RUNS YET.</b><span>Agent execution history will be retained here.</span></div>}
+    </div>
+    <div className="riot-panel output-panel">
+      <div className="panel-heading purple-head"><span>LIVE AGENT TRANSMISSION</span><span>{output.length} CAPTURED LINES</span></div>
+      <pre className="terminal-output agent-output">{output.length ? output.map(line => "[" + (line.stream || "output") + "] " + (line.line || "")).join("\n") : "Waiting for an agent run. Output streams appear here while a process is active."}</pre>
     </div>
   </section>;
 }
