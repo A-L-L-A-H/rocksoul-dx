@@ -19,7 +19,7 @@ The five milestones describe one coherent local-first desktop product. The imple
 - [x] Git status/log/diff/branch snapshot commands
 
 ### M3 — AGENT ARENA
-- [x] Adapter registry for Codex, Claude Code, and OpenCode CLI
+- [x] Adapter registry for Codex, Claude Code, and OpenCode CLI, using current documented headless invocation flags
 - [x] Executable discovery without shell interpolation
 - [x] Isolated Git worktree per agent run
 - [x] Process supervision, output events, stop action, and persisted run state

@@ -54,7 +54,7 @@ fn capability(provider: &str) -> &'static str {
 
 fn build_agent_args(provider: &str, mission: &str) -> Result<Vec<String>, String> {
     match provider {
-        "codex" => Ok(vec!["exec".into(), "--full-auto".into(), mission.into()]),
+        "codex" => Ok(vec!["exec".into(), "--approve-for-me".into(), mission.into()]),
         "claude" => Ok(vec!["--print".into(), mission.into()]),
         "opencode" => Ok(vec!["run".into(), mission.into()]),
         _ => Err("Unsupported agent provider.".into()),
@@ -355,7 +355,7 @@ mod tests {
     fn supported_adapters_keep_the_prompt_as_one_argument() {
         let mission = "inspect this repository; do not interpolate shell syntax";
         for (provider, prefix) in [
-            ("codex", vec!["exec", "--full-auto"]),
+            ("codex", vec!["exec", "--approve-for-me"]),
             ("claude", vec!["--print"]),
             ("opencode", vec!["run"]),
         ] {

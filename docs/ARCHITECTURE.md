@@ -40,7 +40,7 @@ Rust command boundary
 ## Agent adapter contract
 
 An adapter declares a stable provider ID, executable name, availability check, and argument builder. The MVP supports:
-- Codex CLI: `codex exec --full-auto <prompt>`
+- Codex CLI: `codex exec --approve-for-me <prompt>` (current documented approval-review mode with the workspace-write sandbox)
 - Claude Code: `claude --print <prompt>`
 - OpenCode: `opencode run <prompt>`
 

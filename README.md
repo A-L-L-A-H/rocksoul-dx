@@ -69,7 +69,7 @@ pnpm tauri build
 
 1. A user explicitly approves a run in ARENA.
 2. ROCKSOUL creates a dedicated Git branch and worktree for that run.
-3. The selected locally installed CLI is launched with a fixed argument list; the prompt is passed as one argument, never interpolated into a shell command.
+3. The selected locally installed CLI is launched with a fixed argument list; the prompt is passed as one argument, never interpolated into a shell command. Codex uses its documented `--approve-for-me` mode and workspace-write sandbox.
 4. Standard output and standard error are streamed into the application.
 5. A zero exit code moves a linked issue to review; a non-zero exit moves it to blocked. A stop request returns it to open.
 6. Worktrees are retained for human inspection. ROCKSOUL does not merge or push an agent branch automatically.
