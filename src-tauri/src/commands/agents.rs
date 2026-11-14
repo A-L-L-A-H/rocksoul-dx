@@ -21,6 +21,16 @@ pub struct AgentSupervisor {
     pub children: Arc<Mutex<HashMap<String, Child>>>,
 }
 
+impl Drop for AgentSupervisor {
+    fn drop(&mut self) {
+        if let Ok(mut children) = self.children.lock() {
+            for child in children.values_mut() {
+                let _ = child.kill();
+            }
+        }
+    }
+}
+
 fn executable_available(name: &str) -> bool {
     if name.is_empty() { return false; }
     let Ok(path_value) = env::var("PATH") else { return false; };
