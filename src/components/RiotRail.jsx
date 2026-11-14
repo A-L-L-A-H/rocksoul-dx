@@ -9,7 +9,7 @@ const items = [
   ["noise", "NOISE", Activity],
 ];
 
-export default function RiotRail({ page, onNavigate }) {
+export default function RiotRail({ page, onNavigate, onSwitchboard }) {
   return <aside className="riot-rail">
     <div className="rail-mark"><span className="mark-skull">R</span><span className="rail-brand">DX</span></div>
     <nav className="rail-nav" aria-label="Main navigation">
@@ -18,7 +18,7 @@ export default function RiotRail({ page, onNavigate }) {
       </button>)}
     </nav>
     <div className="rail-bottom">
-      <div className="switchboard"><RadioTower size={17}/><span>RIOT<br/>SWITCH</span><b>↘</b></div>
+      <button className="switchboard" onClick={onSwitchboard} title="Open command switchboard"><RadioTower size={17}/><span>RIOT<br/>SWITCH</span><b>↘</b></button>
       <div className="rail-sticker">ROCK<br/>SOUL</div>
       <span className="rail-version">LOCAL BUILD / 0.1</span>
     </div>

@@ -35,6 +35,12 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Tauri Linux dependencies
         run: |
@@ -43,6 +49,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm icons
+      - run: pnpm build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
   desktop-package:

@@ -4,6 +4,7 @@ import { Command, Search, X } from "lucide-react";
 import RiotRail from "./components/RiotRail";
 import Topbar from "./components/Topbar";
 import CreateIssueDialog from "./components/CreateIssueDialog";
+import SettingsDialog from "./components/SettingsDialog";
 import Deck from "./features/Deck";
 import { Arena, Git, Noise, Pit, WarRoom } from "./features/WorkspaceScreens";
 import { isDesktop } from "./lib/api";
@@ -13,6 +14,7 @@ const pageTitles = { deck: "RIOT DECK", pit: "THE PIT", arena: "AGENT ARENA", gi
 
 export default function App() {
   const [createOpen,setCreateOpen] = useState(false);
+  const [settingsOpen,setSettingsOpen] = useState(false);
   const [commandOpen,setCommandOpen] = useState(false);
   const [commandQuery,setCommandQuery] = useState("");
   const { page,setPage,refresh,stats,issues,agents,agentRuns,repositories,projects,events,selectedRepository,setSelectedRepository,createIssue,updateIssue,createProject,addRepository,error } = useAppStore();
@@ -42,9 +44,9 @@ export default function App() {
   const filtered = Object.entries(pageTitles).filter(([key,title]) => (title+" "+key).toLowerCase().includes(commandQuery.toLowerCase()));
 
   return <div className="app-shell">
-    <RiotRail page={page} onNavigate={setPage}/>
+    <RiotRail page={page} onNavigate={setPage} onSwitchboard={()=>setCommandOpen(true)}/>
     <div className="app-main">
-      <Topbar repositories={repositories} selectedRepository={selectedRepository} onRepositoryChange={setSelectedRepository} onCommand={()=>setCommandOpen(true)}/>
+      <Topbar repositories={repositories} selectedRepository={selectedRepository} onRepositoryChange={setSelectedRepository} onCommand={()=>setCommandOpen(true)} onSettings={()=>setSettingsOpen(true)}/>
       <div className="screen-heading"><span>OPERATIONS / <b>{pageTitles[page]}</b></span><span className="screen-clock">LOCAL INSTANCE <i/> ACTIVE</span></div>
       {error&&<div className="global-error">{error}</div>}
       {page==="deck"&&<Deck stats={stats} issues={issues} agents={agents} repositories={repositories} events={events} onCreate={()=>setCreateOpen(true)} onStatusChange={updateIssue} onNavigate={setPage}/>}
@@ -56,6 +58,7 @@ export default function App() {
       <footer className="app-footer"><span>ROCKSOUL - DX <b>0.1.0</b></span><span>YOUR MACHINE / YOUR CREW / YOUR RULES</span><span>LOCAL FIRST <i/></span></footer>
     </div>
     {createOpen&&<CreateIssueDialog onClose={()=>setCreateOpen(false)} onCreate={createIssue}/>}
+    {settingsOpen&&<SettingsDialog agents={agents} onClose={()=>setSettingsOpen(false)} onRefresh={refresh}/>}
     {commandOpen&&<div className="command-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setCommandOpen(false)}><div className="command-panel"><div className="command-search"><Search/><input autoFocus value={commandQuery} onChange={e=>setCommandQuery(e.target.value)} placeholder="WHERE TO, TROUBLEMAKER?"/><kbd>ESC</kbd><button className="icon-button" onClick={()=>setCommandOpen(false)}><X size={17}/></button></div>
       {filtered.map(([key,title])=><button className="command-option" key={key} onClick={()=>runCommand(key)}><span>{title}</span><kbd>↵</kbd></button>)}
       <button className="command-option create-option" onClick={()=>runCommand("create")}><span>+ CREATE NEW CHAOS</span><kbd><Command size={12}/> N</kbd></button>

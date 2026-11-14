@@ -1,6 +1,6 @@
 import { Activity, ChevronDown, Command, FolderGit2, Settings2, Wifi } from "lucide-react";
 
-export default function Topbar({ repositories, selectedRepository, onRepositoryChange, onCommand }) {
+export default function Topbar({ repositories, selectedRepository, onRepositoryChange, onCommand, onSettings }) {
   const selected = repositories.find(item => item.id === selectedRepository);
   return <header className="topbar">
     <div className="topbar-brand"><span className="brand-diamond">▶</span><span>ROCKSOUL <b>- DX</b></span><small>MAKE TOOLS. BREAK RULES. SHIP CHAOS.</small></div>
@@ -15,7 +15,7 @@ export default function Topbar({ repositories, selectedRepository, onRepositoryC
     <div className="topbar-actions">
       <Activity size={18} className="system-pulse"/>
       <button className="shortcut" onClick={onCommand}><Command size={14}/> CTRL + K</button>
-      <button className="icon-button" aria-label="Settings"><Settings2 size={19}/></button>
+      <button className="icon-button" aria-label="Settings" onClick={onSettings}><Settings2 size={19}/></button>
       <div className="avatar">RS</div>
     </div>
   </header>;
