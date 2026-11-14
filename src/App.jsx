@@ -17,7 +17,7 @@ export default function App() {
   const [settingsOpen,setSettingsOpen] = useState(false);
   const [commandOpen,setCommandOpen] = useState(false);
   const [commandQuery,setCommandQuery] = useState("");
-  const { page,setPage,refresh,stats,issues,agents,agentRuns,repositories,projects,events,selectedRepository,setSelectedRepository,createIssue,updateIssue,createProject,addRepository,error } = useAppStore();
+  const { page,setPage,refresh,stats,issues,agents,agentRuns,repositories,projects,milestones,events,selectedRepository,setSelectedRepository,createIssue,updateIssue,createProject,createMilestone,updateMilestone,addRepository,error } = useAppStore();
 
   useEffect(()=>{ refresh(); },[refresh]);
   useEffect(()=>{
@@ -53,7 +53,7 @@ export default function App() {
       {page==="pit"&&<Pit issues={issues} onCreate={()=>setCreateOpen(true)} onStatusChange={updateIssue}/>}
       {page==="arena"&&<Arena agents={agents} agentRuns={agentRuns} repositories={repositories} issues={issues} onRefresh={refresh}/>}
       {page==="git"&&<Git repositories={repositories} onAddRepository={addRepository} onRefresh={refresh}/>}
-      {page==="war-room"&&<WarRoom projects={projects} onCreateProject={createProject}/>}
+      {page==="war-room"&&<WarRoom projects={projects} milestones={milestones} onCreateProject={createProject} onCreateMilestone={createMilestone} onMilestoneStatus={updateMilestone}/>}
       {page==="noise"&&<Noise events={events}/>}
       <footer className="app-footer"><span>ROCKSOUL - DX <b>0.1.0</b></span><span>YOUR MACHINE / YOUR CREW / YOUR RULES</span><span>LOCAL FIRST <i/></span></footer>
     </div>

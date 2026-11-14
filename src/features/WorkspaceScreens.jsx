@@ -110,14 +110,111 @@ export function Git({ repositories, onAddRepository, onRefresh }) {
   </section>;
 }
 
-export function WarRoom({ projects, onCreateProject }) {
+export function WarRoom({ projects, milestones, onCreateProject, onCreateMilestone, onMilestoneStatus }) {
   const [name,setName] = useState("");
   const [description,setDescription] = useState("");
-  async function submit(e){e.preventDefault();if(!name.trim())return;await onCreateProject({name:name.trim(),description:description.trim()});setName("");setDescription("");}
-  return <section className="page-content workspace-page"><PageTitle kicker="04 / STRATEGY & MILESTONES" title="WAR ROOM" subtitle="Turn the big idea into small moves that can actually ship."/>
-    <form className="riot-panel project-create" onSubmit={submit}><div className="panel-heading cream"><span><Workflow size={15}/> NEW PROJECT</span><span className="micro-label">LOCAL PLAN</span></div><div className="project-fields"><input value={name} onChange={e=>setName(e.target.value)} placeholder="PROJECT CODENAME"/><input value={description} onChange={e=>setDescription(e.target.value)} placeholder="What does success look like?"/><button className="riot-button" disabled={!name.trim()}><Plus size={15}/> CREATE PROJECT</button></div></form>
-    <div className="project-grid">{projects.map((project,index)=><article className="project-card" key={project.id}><span className="project-number">0{index+1}</span><span className="eyebrow">ACTIVE OPERATION</span><h3>{project.name}</h3><p>{project.description||"No mission statement recorded yet."}</p><div className="project-progress"><span style={{width:"8%"}}/></div><footer><span>{project.status.toUpperCase()}</span><span>PLAN YOUR NEXT MOVE ↗</span></footer></article>)}
-      {!projects.length&&<div className="empty-state large-empty"><b>NO ACTIVE OPERATIONS.</b><span>Create a project to start organizing milestones and work.</span></div>}</div>
+  const [projectId,setProjectId] = useState("");
+  const [milestoneTitle,setMilestoneTitle] = useState("");
+  const [milestoneDescription,setMilestoneDescription] = useState("");
+  const [dueAt,setDueAt] = useState("");
+  const [notice,setNotice] = useState("");
+  useEffect(() => {
+    if (!projectId && projects[0]) setProjectId(projects[0].id);
+    if (projectId && !projects.some(project => project.id === projectId)) setProjectId(projects[0]?.id || "");
+  }, [projects, projectId]);
+
+  async function submitProject(event) {
+    event.preventDefault();
+    if (!name.trim()) return;
+    try {
+      await onCreateProject({name:name.trim(),description:description.trim()});
+      setName("");
+      setDescription("");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function submitMilestone(event) {
+    event.preventDefault();
+    if (!projectId || !milestoneTitle.trim()) return;
+    try {
+      await onCreateMilestone({
+        projectId,
+        title: milestoneTitle.trim(),
+        description: milestoneDescription.trim(),
+        dueAt: dueAt || null,
+      });
+      setMilestoneTitle("");
+      setMilestoneDescription("");
+      setDueAt("");
+      setNotice("MILESTONE ADDED TO THE PLAN.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  return <section className="page-content workspace-page">
+    <PageTitle kicker="04 / STRATEGY & MILESTONES" title="WAR ROOM" subtitle="Turn the big idea into small moves that can actually ship."/>
+    <form className="riot-panel project-create" onSubmit={submitProject}>
+      <div className="panel-heading cream"><span><Workflow size={15}/> NEW PROJECT</span><span className="micro-label">LOCAL PLAN</span></div>
+      <div className="project-fields">
+        <input value={name} onChange={e=>setName(e.target.value)} placeholder="PROJECT CODENAME"/>
+        <input value={description} onChange={e=>setDescription(e.target.value)} placeholder="What does success look like?"/>
+        <button className="riot-button" disabled={!name.trim()}><Plus size={15}/> CREATE PROJECT</button>
+      </div>
+    </form>
+
+    <form className="riot-panel milestone-create" onSubmit={submitMilestone}>
+      <div className="panel-heading pink"><span>BUILD THE ROADMAP</span><span className="micro-label">MILESTONE PLANNER</span></div>
+      <div className="milestone-fields">
+        <label className="field-label">PROJECT
+          <select value={projectId} onChange={e=>setProjectId(e.target.value)} disabled={!projects.length}>
+            <option value="">SELECT PROJECT</option>
+            {projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+        </label>
+        <label className="field-label">MILESTONE TITLE
+          <input value={milestoneTitle} onChange={e=>setMilestoneTitle(e.target.value)} placeholder="e.g. First playable build"/>
+        </label>
+        <label className="field-label">TARGET DATE
+          <input type="date" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
+        </label>
+        <label className="field-label milestone-description">SUCCESS CRITERIA
+          <input value={milestoneDescription} onChange={e=>setMilestoneDescription(e.target.value)} placeholder="What must be true to complete it?"/>
+        </label>
+        <button className="riot-button" disabled={!projectId || !milestoneTitle.trim()}><Plus size={15}/> ADD MILESTONE</button>
+      </div>
+    </form>
+
+    <div className="milestone-board">
+      <div className="milestone-board-head"><span>MISSION BOARD</span><span>{milestones.length} MILESTONES / {milestones.filter(item=>item.status==="done").length} COMPLETE</span></div>
+      {milestones.map((milestone,index)=><article className="milestone-row" key={milestone.id}>
+        <span className="milestone-index">{String(index+1).padStart(2,"0")}</span>
+        <div className="milestone-main"><b>{milestone.title}</b><small>{milestone.project_name} · {milestone.description || "No success criteria recorded"}</small></div>
+        <span className="milestone-date">{milestone.due_at || "NO TARGET"}</span>
+        <select className={"milestone-status "+milestone.status} aria-label={"Status for "+milestone.title} value={milestone.status} onChange={e=>onMilestoneStatus(milestone.id,e.target.value)}>
+          <option value="planned">PLANNED</option>
+          <option value="in_progress">IN PROGRESS</option>
+          <option value="blocked">BLOCKED</option>
+          <option value="done">DONE</option>
+        </select>
+      </article>)}
+      {!milestones.length&&<div className="empty-state large-empty"><b>NO MILESTONES ON THE BOARD.</b><span>Create a project, then add its first checkpoint above.</span></div>}
+    </div>
+
+    <div className="project-grid">
+      {projects.map((project,index)=><article className="project-card" key={project.id}>
+        <span className="project-number">0{index+1}</span>
+        <span className="eyebrow">ACTIVE OPERATION</span>
+        <h3>{project.name}</h3>
+        <p>{project.description||"No mission statement recorded yet."}</p>
+        <div className="project-progress"><span style={{width:(milestones.filter(item=>item.project_id===project.id&&item.status==="done").length / Math.max(1,milestones.filter(item=>item.project_id===project.id).length) * 100)+"%"}}/></div>
+        <footer><span>{project.status.toUpperCase()}</span><span>{milestones.filter(item=>item.project_id===project.id&&item.status==="done").length}/{milestones.filter(item=>item.project_id===project.id).length} MILESTONES DONE</span></footer>
+      </article>)}
+      {!projects.length&&<div className="empty-state large-empty"><b>NO ACTIVE OPERATIONS.</b><span>Create a project to start organizing milestones and work.</span></div>}
+    </div>
+    {notice&&<p className="inline-notice">{notice}</p>}
   </section>;
 }
 

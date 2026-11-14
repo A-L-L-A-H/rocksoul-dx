@@ -11,6 +11,7 @@ export const useAppStore = create((set, get) => ({
   agents: [],
   agentRuns: [],
   projects: [],
+  milestones: [],
   events: [],
   selectedRepository: "",
   setPage: (page) => set({ page }),
@@ -19,7 +20,7 @@ export const useAppStore = create((set, get) => ({
     set({ loading: true, error: "" });
     try {
       const dashboard = await call("get_dashboard");
-      const [projects, agents, agentRuns] = await Promise.all([call("list_projects"), call("list_agents"), call("list_agent_runs")]);
+      const [projects, agents, agentRuns, milestones] = await Promise.all([call("list_projects"), call("list_agents"), call("list_agent_runs"), call("list_milestones")]);
       set({
         stats: dashboard?.stats ?? { active: 0, blocked: 0, running: 0, review: 0 },
         issues: dashboard?.issues ?? [],
@@ -27,6 +28,7 @@ export const useAppStore = create((set, get) => ({
         agents: agents ?? dashboard?.agents ?? [],
         agentRuns: agentRuns ?? [],
         projects: projects ?? [],
+        milestones: milestones ?? [],
         events: dashboard?.events ?? [],
         selectedRepository: get().selectedRepository || dashboard?.repositories?.[0]?.id || "",
         loading: false,
@@ -45,6 +47,14 @@ export const useAppStore = create((set, get) => ({
   },
   createProject: async (payload) => {
     await call("create_project", payload);
+    await get().refresh();
+  },
+  createMilestone: async (payload) => {
+    await call("create_milestone", payload);
+    await get().refresh();
+  },
+  updateMilestone: async (milestoneId, status) => {
+    await call("set_milestone_status", { milestoneId, status });
     await get().refresh();
   },
   addRepository: async (path) => {

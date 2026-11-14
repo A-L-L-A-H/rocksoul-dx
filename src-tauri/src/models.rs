@@ -99,3 +99,14 @@ pub struct AgentRunRecord {
     pub exit_code: Option<i64>,
     pub started_at: String,
 }
+
+#[derive(Debug, Serialize)]
+pub struct Milestone {
+    pub id: String,
+    pub project_id: String,
+    pub project_name: String,
+    pub title: String,
+    pub description: String,
+    pub due_at: Option<String>,
+    pub status: String,
+}

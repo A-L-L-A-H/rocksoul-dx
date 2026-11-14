@@ -21,6 +21,7 @@ export async function call(command, args = {}) {
   const issues = readMock("issues", []);
   const repos = readMock("repositories", []);
   const projects = readMock("projects", []);
+  const milestones = readMock("milestones", []);
   const events = readMock("events", []);
   if (command === "get_dashboard") return {
     stats: { active: issues.filter(x => !["done", "closed"].includes(x.status)).length, blocked: issues.filter(x => x.status === "blocked").length, running: 0, review: issues.filter(x => x.status === "review").length },
@@ -29,6 +30,7 @@ export async function call(command, args = {}) {
   if (command === "list_issues") return issues;
   if (command === "list_repositories") return repos;
   if (command === "list_projects") return projects;
+  if (command === "list_milestones") return milestones;
   if (command === "list_agents") return mockAgents;
   if (command === "list_agent_runs") return [];
   if (command === "list_events") return events;
@@ -44,6 +46,18 @@ export async function call(command, args = {}) {
   if (command === "create_project") {
     const item = { id: crypto.randomUUID(), name: args.name, description: args.description || "", status: "active" };
     writeMock("projects", [item, ...projects]); return item;
+  }
+  if (command === "create_milestone") {
+    if (!projects.some(project => project.id === args.projectId)) throw new Error("Select an existing project.");
+    const item = { id: crypto.randomUUID(), project_id: args.projectId, project_name: projects.find(project => project.id === args.projectId).name, title: args.title, description: args.description || "", due_at: args.dueAt || null, status: "planned" };
+    writeMock("milestones", [item, ...milestones]);
+    writeMock("events", [{ id: crypto.randomUUID(), kind: "milestone", message: "Created milestone " + item.title, created_at: stamp() }, ...events]);
+    return item;
+  }
+  if (command === "set_milestone_status") {
+    const next = milestones.map(item => item.id === args.milestoneId ? { ...item, status: args.status } : item);
+    writeMock("milestones", next);
+    return next.find(item => item.id === args.milestoneId);
   }
   if (command === "add_repository") throw new Error("Repository registration is available in the native desktop app.");
   if (command === "git_snapshot") return { name: "Preview repository", branch: "main", status: "Native Git access is available in the desktop app.", commits: [] };
