@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, TransactionBehavior};
 use tauri::AppHandle;
 use uuid::Uuid;
 
@@ -28,6 +28,17 @@ pub fn query_issues(connection: &Connection) -> Result<Vec<Issue>, String> {
     rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
 }
 
+fn next_issue_key(connection: &Connection) -> Result<String, String> {
+    let next_number: i64 = connection.query_row(
+        "SELECT COALESCE(MAX(CAST(SUBSTR(issue_key, 4) AS INTEGER)), 0) + 1
+         FROM issues
+         WHERE issue_key GLOB 'DX-[0-9]*'",
+        [],
+        |row| row.get(0),
+    ).map_err(|error| error.to_string())?;
+    Ok(format!("DX-{next_number:03}"))
+}
+
 #[tauri::command]
 pub fn list_issues(app: AppHandle) -> Result<Vec<Issue>, String> {
     let connection = db::connect(&app)?;
@@ -50,18 +61,22 @@ pub fn create_issue(
         return Err("Priority must be P0, P1, P2, or P3.".into());
     }
 
-    let connection = db::connect(&app)?;
-    let count: i64 = connection.query_row("SELECT COUNT(*) FROM issues", [], |row| row.get(0))
-        .map_err(|error| error.to_string())?;
-    let issue_key = format!("DX-{:03}", count + 1);
-    let id = Uuid::new_v4().to_string();
+    let mut connection = db::connect(&app)?;
     let description = description.unwrap_or_default();
-
-    connection.execute(
-        "INSERT INTO issues (id, issue_key, title, description, priority, status) VALUES (?1, ?2, ?3, ?4, ?5, 'open')",
-        params![id, issue_key, clean_title, description, chosen_priority],
-    ).map_err(|error| error.to_string())?;
-    db::record_event(&connection, "issue", &format!("Created {} — {}", issue_key, clean_title), "{}")?;
+    let id = Uuid::new_v4().to_string();
+    let issue_key;
+    {
+        // Serialize key allocation so two simultaneous creates cannot claim the same key.
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|error| error.to_string())?;
+        issue_key = next_issue_key(&transaction)?;
+        transaction.execute(
+            "INSERT INTO issues (id, issue_key, title, description, priority, status) VALUES (?1, ?2, ?3, ?4, ?5, 'open')",
+            params![id, issue_key, clean_title, description, chosen_priority],
+        ).map_err(|error| error.to_string())?;
+        db::record_event(&transaction, "issue", &format!("Created {} — {}", issue_key, clean_title), "{}")?;
+        transaction.commit().map_err(|error| error.to_string())?;
+    }
 
     let mut issues = query_issues(&connection)?;
     issues.drain(..).find(|issue| issue.id == id).ok_or_else(|| "Created issue could not be reloaded.".into())
@@ -79,4 +94,36 @@ pub fn set_issue_status(app: AppHandle, issue_id: String, status: String) -> Res
     ).map_err(|error| error.to_string())?;
     if changed == 0 { return Err("Issue not found.".into()); }
     db::record_event(&connection, "issue", &format!("Issue moved to {}", status.to_uppercase()), "{}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_issue_key;
+    use rusqlite::Connection;
+
+    #[test]
+    fn issue_key_allocation_uses_the_highest_existing_number_not_row_count() {
+        let connection = Connection::open_in_memory().expect("SQLite should open");
+        connection.execute_batch(include_str!("../../migrations/001_init.sql"))
+            .expect("schema should apply");
+        connection.execute(
+            "INSERT INTO issues (id, issue_key, title) VALUES
+             ('i1', 'DX-001', 'First'), ('i3', 'DX-003', 'Third')",
+            [],
+        ).expect("sample issues should insert");
+
+        assert_eq!(next_issue_key(&connection).expect("key should allocate"), "DX-004");
+        connection.execute("DELETE FROM issues WHERE id = 'i3'", [])
+            .expect("issue should delete");
+        assert_eq!(next_issue_key(&connection).expect("key should allocate"), "DX-002");
+    }
+
+    #[test]
+    fn issue_key_allocation_starts_at_one_for_an_empty_workspace() {
+        let connection = Connection::open_in_memory().expect("SQLite should open");
+        connection.execute_batch(include_str!("../../migrations/001_init.sql"))
+            .expect("schema should apply");
+
+        assert_eq!(next_issue_key(&connection).expect("key should allocate"), "DX-001");
+    }
 }
