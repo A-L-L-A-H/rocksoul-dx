@@ -39,7 +39,47 @@ pub fn init(app: &AppHandle) -> Result<(), String> {
             params![id, name, role, executable],
         ).map_err(|error| error.to_string())?;
     }
+
+    let interrupted = recover_interrupted_runs(&connection)?;
+    if interrupted > 0 {
+        record_event(
+            &connection,
+            "system",
+            &format!("Recovered {} agent run(s) left active by an earlier shutdown", interrupted),
+            "{}",
+        )?;
+    }
     Ok(())
+}
+
+pub fn recover_interrupted_runs(connection: &Connection) -> Result<usize, String> {
+    let interrupted = connection.execute(
+        "UPDATE agent_runs
+         SET status = 'interrupted', finished_at = CURRENT_TIMESTAMP
+         WHERE status IN ('running', 'stopping')",
+        [],
+    ).map_err(|error| error.to_string())?;
+
+    connection.execute(
+        "UPDATE worktrees
+         SET status = 'interrupted'
+         WHERE status = 'active'
+           AND agent_run_id IN (SELECT id FROM agent_runs WHERE status = 'interrupted')",
+        [],
+    ).map_err(|error| error.to_string())?;
+
+    connection.execute(
+        "UPDATE issues
+         SET status = 'open', updated_at = CURRENT_TIMESTAMP
+         WHERE status = 'running'
+           AND id IN (
+             SELECT issue_id FROM agent_runs
+             WHERE status = 'interrupted' AND issue_id IS NOT NULL
+           )",
+        [],
+    ).map_err(|error| error.to_string())?;
+
+    Ok(interrupted)
 }
 
 pub fn record_event(
@@ -74,5 +114,48 @@ mod tests {
             ).expect("table lookup should work");
             assert_eq!(exists, 1, "missing table: {table}");
         }
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::recover_interrupted_runs;
+    use rusqlite::{params, Connection};
+
+    #[test]
+    fn startup_recovery_marks_runs_and_worktrees_interrupted_and_reopens_issues() {
+        let connection = Connection::open_in_memory().expect("in-memory SQLite should open");
+        connection.execute_batch(include_str!("../migrations/001_init.sql"))
+            .expect("initial migration should apply");
+        connection.execute("INSERT INTO workspaces (id, name) VALUES ('local', 'Local')", [])
+            .expect("workspace should insert");
+        connection.execute("INSERT INTO projects (id, workspace_id, name) VALUES ('p1', 'local', 'Project')", [])
+            .expect("project should insert");
+        connection.execute("INSERT INTO repositories (id, workspace_id, name, path) VALUES ('r1', 'local', 'Repo', '/repo')", [])
+            .expect("repository should insert");
+        connection.execute("INSERT INTO agents (id, name, role, provider, executable) VALUES ('codex', 'Commander', 'Build', 'codex', 'codex')", [])
+            .expect("agent should insert");
+        connection.execute("INSERT INTO issues (id, issue_key, title, status) VALUES ('i1', 'DX-001', 'Task', 'running')", [])
+            .expect("issue should insert");
+        connection.execute(
+            "INSERT INTO agent_runs (id, agent_id, issue_id, repository_id, worktree_path, branch_name, prompt, status)
+             VALUES ('run1', 'codex', 'i1', 'r1', '/worktree', 'rocksoul/run1', 'test', 'running')",
+            [],
+        ).expect("agent run should insert");
+        connection.execute(
+            "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name)
+             VALUES ('w1', 'r1', 'run1', '/worktree', 'rocksoul/run1')",
+            [],
+        ).expect("worktree should insert");
+
+        assert_eq!(recover_interrupted_runs(&connection).expect("recovery should work"), 1);
+
+        let run_status: String = connection.query_row("SELECT status FROM agent_runs WHERE id = 'run1'", [], |row| row.get(0)).unwrap();
+        let worktree_status: String = connection.query_row("SELECT status FROM worktrees WHERE id = 'w1'", [], |row| row.get(0)).unwrap();
+        let issue_status: String = connection.query_row("SELECT status FROM issues WHERE id = 'i1'", [], |row| row.get(0)).unwrap();
+
+        assert_eq!(run_status, "interrupted");
+        assert_eq!(worktree_status, "interrupted");
+        assert_eq!(issue_status, "open");
     }
 }
