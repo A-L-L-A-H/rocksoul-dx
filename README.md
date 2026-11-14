@@ -44,26 +44,26 @@ Turn development chaos into coordinated, executable work. Plan the work, assign 
 
 ## Run
 
-~~~bash
+```bash
 pnpm install
 pnpm dev
-~~~
+```
 
 Native desktop development:
 
-~~~bash
+```bash
 pnpm install
 pnpm icons
 pnpm tauri dev
-~~~
+```
 
 Build installers for the current platform:
 
-~~~bash
+```bash
 pnpm build
 pnpm icons
 pnpm tauri build
-~~~
+```
 
 ## Agent execution model
 
@@ -89,4 +89,4 @@ Agent CLIs may contact their own configured AI services. Local-first means ROCKS
 
 ## Project status
 
-This is the first functional desktop foundation. See docs/ROADMAP.md, docs/ARCHITECTURE.md, docs/SECURITY.md, and docs/DEVELOPMENT.md. Native builds and platform smoke tests must pass before calling a release production-ready.
+The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**: the latest observed CI run failed during runner startup before any job ran, dependency lockfiles are not committed, and native installer smoke tests remain outstanding. See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), and the [release runbook](docs/RELEASE.md).
