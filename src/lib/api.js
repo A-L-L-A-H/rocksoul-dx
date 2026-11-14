@@ -57,7 +57,9 @@ export async function call(command, args = {}) {
   if (command === "set_milestone_status") {
     const next = milestones.map(item => item.id === args.milestoneId ? { ...item, status: args.status } : item);
     writeMock("milestones", next);
-    return next.find(item => item.id === args.milestoneId);
+    const item = next.find(milestone => milestone.id === args.milestoneId);
+    if (item) writeMock("events", [{ id: crypto.randomUUID(), kind: "milestone", message: item.title + " moved to " + args.status.toUpperCase(), created_at: stamp() }, ...events]);
+    return item;
   }
   if (command === "add_repository") throw new Error("Repository registration is available in the native desktop app.");
   if (command === "git_snapshot") return { name: "Preview repository", branch: "main", status: "Native Git access is available in the desktop app.", commits: [] };

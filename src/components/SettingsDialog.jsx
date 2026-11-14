@@ -22,7 +22,7 @@ export default function SettingsDialog({ agents, onClose, onRefresh }) {
         </div>)}
         <button className="outline-button settings-refresh" onClick={onRefresh}><RefreshCw size={14}/> RESCAN AGENTS</button>
       </div>
-      <div className="settings-note"><ShieldCheck size={17}/><span>Agent launches require explicit approval and run in isolated Git worktrees. Review changes before merging. Agent providers may connect to their own configured services.</span></div>
+      <div className="settings-note"><ShieldCheck size={17}/><span>Agent launches require explicit approval and use isolated Git worktrees, not OS-level sandboxes. Some provider CLIs retain your user account file and process permissions. Review provider controls and inspect changes before merging.</span></div>
       <footer><span>ROCKSOUL - DX / 0.1.0</span><span>YOUR MACHINE / YOUR RULES</span></footer>
     </section>
   </div>;

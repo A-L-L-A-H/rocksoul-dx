@@ -59,7 +59,9 @@ fn build_agent_args(provider: &str, mission: &str) -> Result<Vec<String>, String
             "--print".into(),
             "--disallowedTools".into(),
             "Bash(git push:*)".into(),
+            "Bash(git -C * push:*)".into(),
             "Bash(gh pr create:*)".into(),
+            "Bash(gh release create:*)".into(),
             mission.into(),
         ]),
         "opencode" => Ok(vec!["run".into(), "--auto".into(), mission.into()]),
@@ -374,7 +376,7 @@ mod tests {
         let mission = "inspect this repository; do not interpolate shell syntax";
         for (provider, prefix) in [
             ("codex", vec!["exec", "--approve-for-me"]),
-            ("claude", vec!["--print", "--disallowedTools", "Bash(git push:*)", "Bash(gh pr create:*)"]),
+            ("claude", vec!["--print", "--disallowedTools", "Bash(git push:*)", "Bash(git -C * push:*)", "Bash(gh pr create:*)", "Bash(gh release create:*)"]),
             ("opencode", vec!["run", "--auto"]),
         ] {
             let args = build_agent_args(provider, mission).expect("adapter should be supported");

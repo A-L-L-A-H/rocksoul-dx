@@ -2,7 +2,7 @@
 
 - The desktop app is local-first and does not send project contents to a ROCKSOUL cloud service.
 - Selecting an AI provider may cause that provider's CLI to communicate with its own configured service; users are responsible for the provider account and settings.
-- Agent execution requires an explicit approval checkbox and uses an allowlisted executable (Codex, Claude Code, or OpenCode).
+- Agent execution requires an explicit approval checkbox and uses an allowlisted executable (Codex, Claude Code, or OpenCode). The approval authorizes launching that CLI; it does not grant OS-level isolation.
 - The approval record stores the selected provider and isolated worktree scope in local SQLite.
 - Agents operate in isolated Git worktrees. Codex uses its workspace-write approval mode; Claude and OpenCode adapters deny common push/publish commands. These tool-level restrictions are defense-in-depth, not a complete OS sandbox. Review changes before merging or applying them to the primary checkout.
 - Git commands are invoked with argument arrays, not through a shell.

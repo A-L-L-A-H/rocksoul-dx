@@ -82,7 +82,7 @@ Agent CLIs may contact their own configured AI services. Local-first means ROCKS
 - SQLite is stored under the OS-specific application data directory.
 - No mandatory ROCKSOUL server, cloud account, or telemetry.
 - No general arbitrary-shell command endpoint is exposed to the frontend.
-- Agent work is isolated in a dedicated Git worktree.
+- Agent work is isolated in a dedicated Git worktree for source-control separation, not as an OS sandbox. Unless the selected provider CLI supplies and enables its own sandbox, it may retain the current user's filesystem, process, and network permissions.
 - Starting an agent requires an explicit in-app approval and is recorded in the local approvals table.
 - Review agent changes before merging or applying them to your primary checkout.
 - Do not put credentials, tokens, private keys, or secrets in agent prompts.
