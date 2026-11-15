@@ -8,6 +8,7 @@
 - Git commands are invoked with argument arrays, not through a shell.
 - Repository paths are canonicalized and validated against the registered repository record.
 - Agent prompts and output are persisted locally as task/run history. Avoid placing passwords, tokens, private keys, or other secrets in prompts.
+- On startup, any run left in `running` or `stopping` state by an earlier shutdown is marked `interrupted`; its active worktree is retained for inspection and any linked issue is returned to `open`. Recovery is idempotent and does not delete agent work.
 - The application does not implement a general arbitrary-shell endpoint in this MVP.
 - On Windows, only directly executable agent binaries are treated as available; .cmd/.bat wrappers are not launched because process-tree cancellation and shell argument escaping are not yet implemented.
 - Tauri capabilities are minimal; add permissions only when a concrete feature requires them.
