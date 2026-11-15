@@ -157,5 +157,8 @@ mod recovery_tests {
         assert_eq!(run_status, "interrupted");
         assert_eq!(worktree_status, "interrupted");
         assert_eq!(issue_status, "open");
+
+        // Recovery is safe to run more than once and does not re-count completed work.
+        assert_eq!(recover_interrupted_runs(&connection).expect("second recovery should work"), 0);
     }
 }
