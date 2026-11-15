@@ -167,6 +167,10 @@ pub fn start_agent_run(
     }
     mission.push_str("\n\nROCKSOUL execution contract: work only in this assigned worktree, inspect before editing, run relevant tests, summarize changed files and validation results, and do not merge or push.");
 
+    // Resolve and validate the adapter arguments before creating a worktree so an
+    // unsupported adapter can never leave an orphaned Git worktree behind.
+    let args = build_agent_args(&provider, &mission)?;
+
     let run_id = Uuid::new_v4().to_string();
     let branch_name = format!("rocksoul/agent-{}", &run_id[..8]);
     let app_data = db::db_path(&app)?;
@@ -185,7 +189,6 @@ pub fn start_agent_run(
         return Err(format!("Could not create isolated worktree: {}", String::from_utf8_lossy(&worktree_output.stderr).trim()));
     }
 
-    let args = build_agent_args(&provider, &mission)?;
     {
         let transaction = connection.transaction().map_err(|error| error.to_string())?;
         transaction.execute(
