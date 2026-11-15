@@ -4,7 +4,7 @@ ROCKSOUL - DX is not a production release until every required gate below has ev
 
 ## Current release blockers
 
-- [ ] GitHub Actions runner provisioning: latest observed PR run #56 (run ID 43657814547) ended in `startup_failure` before jobs were created. This is an infrastructure failure, not a test result. Restore repository/organization Actions execution and hosted-runner billing or attach a supported self-hosted runner.
+- [ ] GitHub Actions runner provisioning: latest observed PR run #62 (run ID 43657862092) ended in `startup_failure` before jobs were created. This is an infrastructure failure, not a test result. Restore repository/organization Actions execution and hosted-runner billing or attach a supported self-hosted runner.
 - [ ] Reproducible dependencies: generate and commit `pnpm-lock.yaml` with pnpm 9 and `src-tauri/Cargo.lock` using the Rust toolchain. Do not hand-author or fabricate either lockfile.
 - [ ] Green CI: frontend lint, Vitest, Vite production build, Rust tests, and all three native packaging matrix jobs must complete successfully.
 - [ ] Native smoke tests: install and launch the generated Windows installer on a clean Windows machine; repeat on macOS and Linux before claiming support for those platforms.
