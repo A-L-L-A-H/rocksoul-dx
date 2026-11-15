@@ -9,7 +9,7 @@ export function Pit({ issues, onCreate, onStatusChange }) {
   const visible = issues.filter(item => filter === "all" || item.status === filter);
   return <section className="page-content workspace-page">
     <PageTitle kicker="01 / WORK QUEUE" title="THE PIT" subtitle="Every loose end. Every sharp edge. One place to throw down." action={<button className="riot-button" onClick={onCreate}><Plus size={16}/> NEW ISSUE</button>}/>
-    <div className="filter-strip">{["all","open","blocked","running","review","done"].map(key => <button key={key} className={filter===key?"selected":""} onClick={() => setFilter(key)}>{key.toUpperCase()} <b>{key==="all" ? issues.length : issues.filter(x=>x.status===key).length}</b></button>)}</div>
+    <div className="filter-strip">{["all","open","blocked","running","review","interrupted","done"].map(key => <button key={key} className={filter===key?"selected":""} onClick={() => setFilter(key)}>{key.toUpperCase()} <b>{key==="all" ? issues.length : issues.filter(x=>x.status===key).length}</b></button>)}</div>
     <div className="large-issue-list">{visible.map(issue => <IssueRow key={issue.id} issue={issue} onStatusChange={onStatusChange}/>)}
       {!visible.length && <div className="empty-state large-empty"><b>NOTHING IN THIS CORNER.</b><span>Create an issue or change the current filter.</span></div>}
     </div>
