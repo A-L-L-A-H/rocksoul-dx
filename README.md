@@ -101,7 +101,7 @@ Agent CLIs may contact their own configured AI services. Local-first means ROCKS
 
 ## Project status
 
-The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**. The latest observed workflow run associated with the PR head (run ID `43657888639`) ended with `startup_failure` before any jobs were created; this is an infrastructure failure, not a test result. Dependency lockfiles are not committed, and native installer smoke tests remain outstanding.
+The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**. The latest observed PR-triggered workflow run for the implementation head before these documentation-only commits (run ID `43657888639`) ended with `startup_failure` before any jobs were created; this is an infrastructure failure, not a test result. The documentation commits have not yet produced a new PR-triggered workflow result. Dependency lockfiles are not committed, and native installer smoke tests remain outstanding.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [docs/RELEASE.md](docs/RELEASE.md), and the [repository audit](docs/AUDIT-2026-11-15.md).
 
