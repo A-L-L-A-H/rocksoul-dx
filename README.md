@@ -1,5 +1,7 @@
 # ROCKSOUL - DX
 
+**KEEP THE THREAD. JUST DO!T. LEVEL UP!!**
+
 **Make tools. Break rules. Ship chaos.**
 
 ROCKSOUL - DX is a local-first desktop command center for independent developers and AI-assisted software teams. It coordinates issues, projects, local Git repositories, AI CLI agents, isolated worktrees, and execution history in one application.
@@ -9,6 +11,14 @@ ROCKSOUL - DX is a local-first desktop command center for independent developers
 ## Product promise
 
 Turn development chaos into coordinated, executable work. Plan the work, assign a local agent, inspect its isolated changes, validate the result, and decide what ships. ROCKSOUL does not require a ROCKSOUL cloud account and does not replace Git or remote repository hosting.
+
+ROCKSOUL is the wider living creation-system identity. ROCKSOUL DX is its current developer-focused desktop product. The wider philosophy must not be mistaken for features that are not yet implemented in DX.
+
+## Master direction
+
+- [ROCKSOUL System Canon](docs/ROCKSOUL-SYSTEM-CANON.md) — terminology, provenance, epistemic boundaries, narrative canon, and AI/human contracts.
+- [ROCKSOUL DX Master Product Narrative](docs/ROCKSOUL-DX-MASTER-PRODUCT-NARRATIVE.md) — product promise, scope, workspace model, design DNA, and success criteria.
+- [Repository Audit — 2026-11-15](docs/AUDIT-2026-11-15.md) — current findings, risk register, and release decision.
 
 ## Workspace
 
@@ -33,6 +43,8 @@ Turn development chaos into coordinated, executable work. Plan the work, assign 
 - **Agent adapters:** Codex CLI, Claude Code CLI, OpenCode CLI
 - **Tests:** Vitest and Rust unit tests
 - **Packaging:** Tauri bundler for Windows, macOS, and Linux
+
+This is the observed implementation stack on the feature branch, not a claim that every dependency is permanently locked as the long-term architecture.
 
 ## Requirements
 
@@ -89,4 +101,8 @@ Agent CLIs may contact their own configured AI services. Local-first means ROCKS
 
 ## Project status
 
-The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**: the latest observed PR CI run #62 failed during runner startup before any job ran, dependency lockfiles are not committed, and native installer smoke tests remain outstanding. See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), and the [release runbook](docs/RELEASE.md).
+The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**. The latest observed workflow run associated with the PR head (run ID `43657888639`) ended with `startup_failure` before any jobs were created; this is an infrastructure failure, not a test result. Dependency lockfiles are not committed, and native installer smoke tests remain outstanding.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [docs/RELEASE.md](docs/RELEASE.md), and the [repository audit](docs/AUDIT-2026-11-15.md).
+
+**Do not merge or release until the mandatory gates in the release runbook have evidence.**
