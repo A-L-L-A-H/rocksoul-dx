@@ -147,8 +147,18 @@ mod recovery_tests {
              VALUES ('w1', 'r1', 'run1', '/worktree', 'rocksoul/run1')",
             [],
         ).expect("worktree should insert");
+        connection.execute(
+            "INSERT INTO agent_runs (id, agent_id, repository_id, worktree_path, branch_name, prompt, status)
+             VALUES ('run2', 'codex', 'r1', '/worktree-2', 'rocksoul/run2', 'test', 'stopping')",
+            [],
+        ).expect("stopping agent run should insert");
+        connection.execute(
+            "INSERT INTO worktrees (id, repository_id, agent_run_id, path, branch_name)
+             VALUES ('w2', 'r1', 'run2', '/worktree-2', 'rocksoul/run2')",
+            [],
+        ).expect("second worktree should insert");
 
-        assert_eq!(recover_interrupted_runs(&connection).expect("recovery should work"), 1);
+        assert_eq!(recover_interrupted_runs(&connection).expect("recovery should work"), 2);
 
         let run_status: String = connection.query_row("SELECT status FROM agent_runs WHERE id = 'run1'", [], |row| row.get(0)).unwrap();
         let worktree_status: String = connection.query_row("SELECT status FROM worktrees WHERE id = 'w1'", [], |row| row.get(0)).unwrap();
@@ -157,6 +167,10 @@ mod recovery_tests {
         assert_eq!(run_status, "interrupted");
         assert_eq!(worktree_status, "interrupted");
         assert_eq!(issue_status, "open");
+        let stopping_status: String = connection.query_row("SELECT status FROM agent_runs WHERE id = 'run2'", [], |row| row.get(0)).unwrap();
+        let second_worktree_status: String = connection.query_row("SELECT status FROM worktrees WHERE id = 'w2'", [], |row| row.get(0)).unwrap();
+        assert_eq!(stopping_status, "interrupted");
+        assert_eq!(second_worktree_status, "interrupted");
 
         // Recovery is safe to run more than once and does not re-count completed work.
         assert_eq!(recover_interrupted_runs(&connection).expect("second recovery should work"), 0);
