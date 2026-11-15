@@ -32,6 +32,7 @@ The five milestones describe one coherent local-first desktop product. The imple
 - [x] Explicit per-run approval gate with a local approval record
 - [x] Validation/review states represented in the workflow
 - [x] Append-only operational events for traceability
+- [x] Startup recovery for agent runs interrupted by an app shutdown; retain worktrees for inspection
 - [ ] Rich per-tool permission prompts and automatic post-run test-plan execution remain next iteration
 
 ### M5 — SHIP & HARDEN
