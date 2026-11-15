@@ -89,4 +89,4 @@ Agent CLIs may contact their own configured AI services. Local-first means ROCKS
 
 ## Project status
 
-The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**: the latest observed CI run failed during runner startup before any job ran, dependency lockfiles are not committed, and native installer smoke tests remain outstanding. See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), and the [release runbook](docs/RELEASE.md).
+The M1–M5 implementation is available on the feature branch and under review. It is **not yet a verified production release**: the latest observed PR CI run #56 failed during runner startup before any job ran, dependency lockfiles are not committed, and native installer smoke tests remain outstanding. See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), and the [release runbook](docs/RELEASE.md).
